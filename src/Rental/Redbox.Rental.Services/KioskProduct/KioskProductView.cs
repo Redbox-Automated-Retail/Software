@@ -1069,7 +1069,7 @@ public class KioskProductView
 	private Dictionary<TitleType, bool> GetEnabledGameTypes()
 	{
 		IConfigurationService service = ServiceLocator.Instance.GetService<IConfigurationService>();
-		return new Dictionary<TitleType, bool>
+		Dictionary<TitleType, bool> dictionary = new Dictionary<TitleType, bool>
 		{
 			{
 				TitleType.Xbox360,
@@ -1104,6 +1104,11 @@ public class KioskProductView
 			{ TitleType.DS, GetGameConfig(service, "GameEnableDS") },
 			{ TitleType.PC, GetGameConfig(service, "GameEnablePC") }
 		};
+		foreach (var (type, settingName) in TitleProductTypes.AddedGameTitleTypes)
+		{
+			dictionary[type] = GetGameConfig(service, "GameEnable" + settingName);
+		}
+		return dictionary;
 	}
 
 	private bool GetGameConfig(IConfigurationService configService, string settingName)

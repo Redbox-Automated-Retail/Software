@@ -23,6 +23,13 @@ public class FormatSelectionPopupViewModel : BaseModel<FormatSelectionPopupViewM
 
 	public Func<ISpeechControl> OnGetSpeechControl;
 
+	// mods: the platform popup's BACK button, shown next to CANCEL on the consoles step
+	public Action OnBackButtonClicked;
+
+	public string BackButtonText { get; set; }
+
+	public Visibility BackButtonVisibility { get; set; } = Visibility.Collapsed;
+
 	public string HeaderText { get; set; }
 
 	public string DescriptionText { get; set; }
@@ -101,6 +108,11 @@ public class FormatSelectionPopupViewModel : BaseModel<FormatSelectionPopupViewM
 	public void ProcessCancelButtonClicked()
 	{
 		OnCancelButtonClicked?.Invoke();
+	}
+
+	public void ProcessBackButtonClicked()
+	{
+		OnBackButtonClicked?.Invoke();
 	}
 
 	public void ProcessDigitalCodeInfoButtonClicked()

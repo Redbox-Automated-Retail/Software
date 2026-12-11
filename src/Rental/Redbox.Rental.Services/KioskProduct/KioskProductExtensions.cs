@@ -402,6 +402,39 @@ public static class KioskProductExtensions
 		{
 			return TitleType.PC;
 		}
+		// mods: the consoles added past what Redbox stocked, by their enum names and the usual spellings
+		switch (type.Replace(" ", "").Replace("-", "").ToUpperInvariant())
+		{
+		case "PS1":
+		case "PSX":
+		case "PLAYSTATION":
+			return TitleType.PS1;
+		case "PS5":
+			return TitleType.PS5;
+		case "PSVITA":
+		case "VITA":
+			return TitleType.PSVita;
+		case "XBOX":
+			return TitleType.Xbox;
+		case "XBOXSERIES":
+		case "XBOXSERIESX":
+		case "XBOXSERIESXS":
+		case "XBOXSERIESX|S":
+			return TitleType.XboxSeries;
+		case "GAMECUBE":
+		case "GCN":
+			return TitleType.GameCube;
+		case "DSI":
+			return TitleType.DSi;
+		case "3DS":
+		case "_3DS":
+			return TitleType._3DS;
+		case "NEW3DS":
+			return TitleType.New3DS;
+		case "SWITCH2":
+		case "NINTENDOSWITCH2":
+			return TitleType.NintendoSwitch2;
+		}
 		return TitleType.All;
 	}
 

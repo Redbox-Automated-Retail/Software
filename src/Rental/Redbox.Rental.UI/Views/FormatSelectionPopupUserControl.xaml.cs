@@ -40,12 +40,24 @@ public partial class FormatSelectionPopupUserControl : TextToSpeechUserControl, 
 		}
 		theme?.SetStyle(PurchaseButton);
 		theme?.SetStyle(CancelButton);
+		theme?.SetStyle(BackButton);
 		theme?.SetStyle(DigitalCodeInfoButton);
 	}
 
 	private void FormatCommandBinding_Executed(object sender, ExecutedRoutedEventArgs e)
 	{
+		// mods: a button with its own action (the platform popup's brand buttons) runs that instead of picking a format
+		if (e.Parameter is FormatButtonData { OnClick: not null } buttonData)
+		{
+			buttonData.OnClick();
+			return;
+		}
 		FormatSelectionPopupViewModel?.ProcessFormatButtonClicked((TitleType)((Control)e.OriginalSource).Tag);
+	}
+
+	private void BackCommandBinding_Executed(object sender, ExecutedRoutedEventArgs e)
+	{
+		FormatSelectionPopupViewModel?.ProcessBackButtonClicked();
 	}
 
 	private void PurchaseCommandBinding_Executed(object sender, ExecutedRoutedEventArgs e)

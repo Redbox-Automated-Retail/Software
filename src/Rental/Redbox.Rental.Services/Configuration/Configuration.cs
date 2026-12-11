@@ -142,6 +142,10 @@ public class Configuration : IConfiguration
 					{ TitleType.DS, GetGameConfig(service, "GameEnableDS") },
 					{ TitleType.PC, GetGameConfig(service, "GameEnablePC") }
 				};
+				foreach (var (type, settingName) in TitleProductTypes.AddedGameTitleTypes)
+				{
+					_enabledGameTypes[type] = GetGameConfig(service, "GameEnable" + settingName);
+				}
 			}
 			return _enabledGameTypes;
 		}
@@ -189,6 +193,10 @@ public class Configuration : IConfiguration
 					{ TitleType.DS, GetMachineSetting(service, "GameHasContentDS") },
 					{ TitleType.PC, GetMachineSetting(service, "GameHasContentPC") }
 				};
+				foreach (var (type, settingName) in TitleProductTypes.AddedGameTitleTypes)
+				{
+					_gameHasContentTypes[type] = GetMachineSetting(service, "GameHasContent" + settingName);
+				}
 			}
 			return _gameHasContentTypes;
 		}

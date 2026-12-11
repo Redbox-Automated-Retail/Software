@@ -332,6 +332,7 @@ with a multi-night deal</value></data>
   <data name="psp_button" xml:space="preserve"><value>PSP</value></data>
   <data name="ds_button" xml:space="preserve"><value>DS</value></data>
   <data name="pc_button" xml:space="preserve"><value>PC</value></data>
+  <data name="platform_button" xml:space="preserve"><value>PLATFORM &gt;</value></data>
   <data name="sign_in" xml:space="preserve"><value>Sign In</value></data>
   <data name="sign_up" xml:space="preserve"><value>Sign Up</value></data>
   <data name="redbox_plus_qr_code_url" xml:space="preserve"><value>https://bit.ly/3gTBT2y</value></data>
@@ -1533,4 +1534,24 @@ reservation</value></data>
   <data name="keyboard_password_button_text" xml:space="preserve"><value>Password</value></data>
   <data name="accertify_enforce_accertify_message" xml:space="preserve"><value>To continue, please try another form of payment
 or remove any games from your cart.</value></data>
-  </root>
+    <data name="ps1_button" xml:space="preserve"><value>PS1</value></data>
+  <data name="ps5_button" xml:space="preserve"><value>PS5</value></data>
+  <data name="psvita_button" xml:space="preserve"><value>PS Vita</value></data>
+  <data name="xbox_button" xml:space="preserve"><value>Xbox</value></data>
+  <data name="xbox_series_button" xml:space="preserve"><value>Xbox Series X|S</value></data>
+  <data name="gamecube_button" xml:space="preserve"><value>GameCube</value></data>
+  <data name="dsi_button" xml:space="preserve"><value>DSi</value></data>
+  <data name="3ds_button" xml:space="preserve"><value>3DS</value></data>
+  <data name="new3ds_button" xml:space="preserve"><value>New 3DS</value></data>
+  <data name="nintendo_switch2_button" xml:space="preserve"><value>Nintendo Switch 2</value></data>
+  <data name="title_type_name_ps1" xml:space="preserve"><value>PS1</value></data>
+  <data name="title_type_name_ps5" xml:space="preserve"><value>PS5</value></data>
+  <data name="title_type_name_psvita" xml:space="preserve"><value>PS Vita</value></data>
+  <data name="title_type_name_xbox" xml:space="preserve"><value>Xbox</value></data>
+  <data name="title_type_name_xboxseries" xml:space="preserve"><value>Xbox Series X|S</value></data>
+  <data name="title_type_name_gamecube" xml:space="preserve"><value>GameCube</value></data>
+  <data name="title_type_name_dsi" xml:space="preserve"><value>DSi</value></data>
+  <data name="title_type_name_3ds" xml:space="preserve"><value>3DS</value></data>
+  <data name="title_type_name_new3ds" xml:space="preserve"><value>New 3DS</value></data>
+  <data name="title_type_name_nintendo_switch2" xml:space="preserve"><value>Nintendo Switch 2</value></data>
+</root>

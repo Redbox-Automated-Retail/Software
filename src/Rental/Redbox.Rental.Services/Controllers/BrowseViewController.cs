@@ -574,16 +574,16 @@ public class BrowseViewController : BaseViewController
 		}
 		else
 		{
-			// mods: <- TO MOVIES first, then ALL GAMES and the game genres, mirroring the movies page
+			// mods: <- TO MOVIES first, then the fixed game genre row of engine 1.27 (ALL GAMES, ACTION, FAMILY, FIGHTING,
+			// MUSIC & PARTY, SHOOTER, SPORTS), every genre always shown as it was then
 			bool isDeselectable = !BaseViewController.IsADAMode;
-			topMenuModel.MenuButtons.Add(CreateTopBarFamilyButton(TitleFamily.Movies));
-			topMenuModel.MenuButtons.Add(CreateGenreMenuButton(null, highlightSelectedGenre, 142));
+			BrowseProductFamilyMenuButton toMovies = CreateTopBarFamilyButton(TitleFamily.Movies);
+			toMovies.Width = 140;
+			topMenuModel.MenuButtons.Add(toMovies);
+			topMenuModel.MenuButtons.Add(CreateGenreMenuButton(null, highlightSelectedGenre, 112));
 			foreach (KeyValuePair<Genres, int> gameGenre in GameGenres)
 			{
-				if (GameGenreHasTitles(gameGenre.Key))
-				{
-					topMenuModel.MenuButtons.Add(CreateGenreMenuButton(gameGenre.Key, highlightSelectedGenre, gameGenre.Value, isDeselectable));
-				}
+				topMenuModel.MenuButtons.Add(CreateGenreMenuButton(gameGenre.Key, highlightSelectedGenre, gameGenre.Value, isDeselectable));
 			}
 		}
 	}
@@ -596,24 +596,17 @@ public class BrowseViewController : BaseViewController
 		return button;
 	}
 
-	// mods: game genres for the top bar, with button widths
+	// mods: the game genres of engine 1.27's games top bar, in its order, with button widths that fit 1024 px
+	// (each takes its width + 15; ACTION ADVENTURE and MUSIC & PARTY wrap onto two lines)
 	private static readonly List<KeyValuePair<Genres, int>> GameGenres = new List<KeyValuePair<Genres, int>>
 	{
-		new KeyValuePair<Genres, int>(Genres.ActionGames, 186),
-		new KeyValuePair<Genres, int>(Genres.Shooter, 121),
-		new KeyValuePair<Genres, int>(Genres.Sports, 121),
-		new KeyValuePair<Genres, int>(Genres.Fighting, 121),
-		new KeyValuePair<Genres, int>(Genres.FamilyGames, 121),
-		new KeyValuePair<Genres, int>(Genres.MusicAndParty, 160)
+		new KeyValuePair<Genres, int>(Genres.ActionGames, 118),
+		new KeyValuePair<Genres, int>(Genres.FamilyGames, 90),
+		new KeyValuePair<Genres, int>(Genres.Fighting, 104),
+		new KeyValuePair<Genres, int>(Genres.MusicAndParty, 110),
+		new KeyValuePair<Genres, int>(Genres.Shooter, 102),
+		new KeyValuePair<Genres, int>(Genres.Sports, 90)
 	};
-
-	// mods: hide a game genre button when no game on the kiosk has that genre
-	private static bool GameGenreHasTitles(Genres genre)
-	{
-		List<IKioskProduct> products = null;
-		ServiceLocator.Instance.GetService<IDataService>()?.GetProducts(BrowseViewFilter.All, TitleFamily.Games, TitleType.All, BrowseSort.MerchandiseDate, (long)genre, null, null, null, isADAView: false, null, null, out products);
-		return products != null && products.Count > 0;
-	}
 
 	private static BrowseProductFamilyMenuButton CreateProductFamilyMenuButton(TitleFamily productFamily, ArrowDirection arrowDirection)
 	{
@@ -954,6 +947,15 @@ public class BrowseViewController : BaseViewController
 		filterBarModel.FormatFilterButtonStrings.Add(TitleType.Bluray, Resources.blu_ray.ToUpper());
 		filterBarModel.FormatFilterButtonStrings.Add(TitleType.DigitalCode, Resources.digital_code.ToUpper());
 		filterBarModel.FormatFilterButtonStrings.Add(TitleType._4KUHD, Resources.four_k_uhd);
+		if (BrowseState.TitleFamily == TitleFamily.Games)
+		{
+			// mods: PLATFORM > until a platform is picked, then that platform's name with a check mark
+			filterBarModel.FormatFilterButtonStrings[TitleType.All] = Resources.ResourceManager.GetString("platform_button");
+			foreach (GamePlatform platform in GamePlatforms)
+			{
+				filterBarModel.FormatFilterButtonStrings[platform.TitleType] = Resources.ResourceManager.GetString(platform.ResourceName).ToUpper();
+			}
+		}
 		filterBarModel.FilterButtonSelectedStyle = WPFFunctions.GetStyle(browseViewUserControl, "purple_with_purple_border_button_style_disabled");
 		filterBarModel.FilterButtonUnselectedStyle = WPFFunctions.GetStyle(browseViewUserControl, "purple_with_purple_border_button_style");
 		filterBarModel.SelectedFormat = BrowseState.TitleType;
@@ -1201,7 +1203,8 @@ public class BrowseViewController : BaseViewController
 
 	private static bool CanShowFormatFilterButton()
 	{
-		if (BrowseState.TitleFamily == TitleFamily.Movies)
+		// mods: on games the same button is PLATFORM > and opens the popup with the platforms
+		if (BrowseState.TitleFamily == TitleFamily.Movies || BrowseState.TitleFamily == TitleFamily.Games)
 		{
 			return !InTitleMarketingMode;
 		}
@@ -2809,29 +2812,70 @@ public class BrowseViewController : BaseViewController
 	{
 		public TitleType TitleType;
 
-		public BrowseFilterType FilterType;
-
 		public BrowseSelectedSort Sort;
 
 		public string ResourceName;
-
-		public int Width;
 	}
 
-	private static readonly GamePlatform[] GamePlatforms = new GamePlatform[11]
+	// newest console first within each brand; the consoles Redbox never stocked use the plain Newest sort
+	private static readonly GamePlatform[] GamePlatforms = new GamePlatform[21]
 	{
-		new GamePlatform { TitleType = TitleType.PS4, FilterType = BrowseFilterType.PS4, Sort = BrowseSelectedSort.Ps4, ResourceName = "ps4_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.XboxOne, FilterType = BrowseFilterType.XboxOne, Sort = BrowseSelectedSort.XboxOne, ResourceName = "xbox_one_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.NintendoSwitch, FilterType = BrowseFilterType.NintendoSwitch, Sort = BrowseSelectedSort.NintendoSwitch, ResourceName = "nintendo_switch_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.Xbox360, FilterType = BrowseFilterType.Xbox360, Sort = BrowseSelectedSort.Xbox360, ResourceName = "xbox_360_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.PS3, FilterType = BrowseFilterType.PS3, Sort = BrowseSelectedSort.Ps3, ResourceName = "ps3_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.WiiU, FilterType = BrowseFilterType.WiiU, Sort = BrowseSelectedSort.WiiU, ResourceName = "wii_u_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.Wii, FilterType = BrowseFilterType.Wii, Sort = BrowseSelectedSort.Wii, ResourceName = "wii_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.PS2, FilterType = BrowseFilterType.PS2, Sort = BrowseSelectedSort.Ps2, ResourceName = "ps2_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.PSP, FilterType = BrowseFilterType.PSP, Sort = BrowseSelectedSort.Psp, ResourceName = "psp_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.DS, FilterType = BrowseFilterType.DS, Sort = BrowseSelectedSort.NintendoDS, ResourceName = "ds_button", Width = 60 },
-		new GamePlatform { TitleType = TitleType.PC, FilterType = BrowseFilterType.PC, Sort = BrowseSelectedSort.PC, ResourceName = "pc_button", Width = 60 }
+		new GamePlatform { TitleType = TitleType.PS5, Sort = BrowseSelectedSort.Newest, ResourceName = "ps5_button" },
+		new GamePlatform { TitleType = TitleType.PS4, Sort = BrowseSelectedSort.Ps4, ResourceName = "ps4_button" },
+		new GamePlatform { TitleType = TitleType.PS3, Sort = BrowseSelectedSort.Ps3, ResourceName = "ps3_button" },
+		new GamePlatform { TitleType = TitleType.PS2, Sort = BrowseSelectedSort.Ps2, ResourceName = "ps2_button" },
+		new GamePlatform { TitleType = TitleType.PS1, Sort = BrowseSelectedSort.Newest, ResourceName = "ps1_button" },
+		new GamePlatform { TitleType = TitleType.PSVita, Sort = BrowseSelectedSort.Newest, ResourceName = "psvita_button" },
+		new GamePlatform { TitleType = TitleType.PSP, Sort = BrowseSelectedSort.Psp, ResourceName = "psp_button" },
+		new GamePlatform { TitleType = TitleType.XboxSeries, Sort = BrowseSelectedSort.Newest, ResourceName = "xbox_series_button" },
+		new GamePlatform { TitleType = TitleType.XboxOne, Sort = BrowseSelectedSort.XboxOne, ResourceName = "xbox_one_button" },
+		new GamePlatform { TitleType = TitleType.Xbox360, Sort = BrowseSelectedSort.Xbox360, ResourceName = "xbox_360_button" },
+		new GamePlatform { TitleType = TitleType.Xbox, Sort = BrowseSelectedSort.Newest, ResourceName = "xbox_button" },
+		new GamePlatform { TitleType = TitleType.NintendoSwitch2, Sort = BrowseSelectedSort.Newest, ResourceName = "nintendo_switch2_button" },
+		new GamePlatform { TitleType = TitleType.NintendoSwitch, Sort = BrowseSelectedSort.NintendoSwitch, ResourceName = "nintendo_switch_button" },
+		new GamePlatform { TitleType = TitleType.WiiU, Sort = BrowseSelectedSort.WiiU, ResourceName = "wii_u_button" },
+		new GamePlatform { TitleType = TitleType.Wii, Sort = BrowseSelectedSort.Wii, ResourceName = "wii_button" },
+		new GamePlatform { TitleType = TitleType.GameCube, Sort = BrowseSelectedSort.Newest, ResourceName = "gamecube_button" },
+		new GamePlatform { TitleType = TitleType.New3DS, Sort = BrowseSelectedSort.Newest, ResourceName = "new3ds_button" },
+		new GamePlatform { TitleType = TitleType._3DS, Sort = BrowseSelectedSort.Newest, ResourceName = "3ds_button" },
+		new GamePlatform { TitleType = TitleType.DSi, Sort = BrowseSelectedSort.Newest, ResourceName = "dsi_button" },
+		new GamePlatform { TitleType = TitleType.DS, Sort = BrowseSelectedSort.NintendoDS, ResourceName = "ds_button" },
+		new GamePlatform { TitleType = TitleType.PC, Sort = BrowseSelectedSort.PC, ResourceName = "pc_button" }
 	};
+
+	// mods: the platforms the PLATFORM > popup offers, in GamePlatforms order: each still behind its system.config
+	// GameEnable<Platform> and registry GameHasContent<Platform>
+	internal static List<TitleType> GetAvailableGamePlatforms()
+	{
+		IConfiguration configuration = Redbox.Rental.Services.Configuration.Configuration.Instance;
+		List<TitleType> list = new List<TitleType>();
+		if (configuration.EndGameRentals || configuration.EndGames)
+		{
+			return list;
+		}
+		foreach (GamePlatform platform in GamePlatforms)
+		{
+			if (configuration.EnabledGameTypes.TryGetValue(platform.TitleType, out var enabled) && enabled && configuration.GameHasContentTypes.TryGetValue(platform.TitleType, out var hasContent) && hasContent)
+			{
+				list.Add(platform.TitleType);
+			}
+		}
+		return list;
+	}
+
+	// mods: a platform's button text (PS4, XBOX ONE, ...)
+	internal static string GetGamePlatformText(TitleType titleType)
+	{
+		GamePlatform platform = GamePlatforms.FirstOrDefault((GamePlatform p) => p.TitleType == titleType);
+		return (platform == null) ? titleType.ToString() : Resources.ResourceManager.GetString(platform.ResourceName).ToUpper();
+	}
+
+	// mods: the browse sort that goes with a platform
+	internal static BrowseSelectedSort GetGamePlatformSort(TitleType titleType)
+	{
+		return GamePlatforms.FirstOrDefault((GamePlatform platform) => platform.TitleType == titleType)?.Sort ?? BrowseSelectedSort.Newest;
+	}
+
 	private static List<BrowseFilter> CreateBrowseFilters(IConfiguration configuration)
 	{
 		List<BrowseFilter> list = new List<BrowseFilter>();
@@ -2850,24 +2894,6 @@ public class BrowseViewController : BaseViewController
 			IsDeselectable = isDeselectable,
 			IsVisible = isVisible
 		});
-		if (BrowseState.TitleFamily == TitleFamily.Games && !configuration.EndGameRentals && !configuration.EndGames)
-		{
-			// mods: every game platform gets a button, still behind its GameEnable<Platform> config and GameHasContent<Platform> registry toggle
-			foreach (GamePlatform platform in GamePlatforms)
-			{
-				if (configuration.EnabledGameTypes.TryGetValue(platform.TitleType, out var enabled) && enabled && configuration.GameHasContentTypes.TryGetValue(platform.TitleType, out var hasContent) && hasContent)
-				{
-					list.Add(new BrowseFilter
-					{
-						ButtonType = platform.FilterType,
-						Name = platform.ResourceName,
-						Height = height,
-						Width = platform.Width,
-						IsSelected = (browseState.BrowseSelectedSort == platform.Sort)
-					});
-				}
-			}
-		}
 		bool isVisible2 = ShowBottomForSaleButton();
 		list.Add(new BrowseFilter
 		{

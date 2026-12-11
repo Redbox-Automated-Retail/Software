@@ -128,7 +128,18 @@ public static class TitleTypeProperties
 							NameResource = "title_type_name_nintendo_switch",
 							AlternateNamesResource = "title_type_alternate_names_nintendo_switch"
 						}
-					}
+					},
+					// mods: the consoles added past what Redbox stocked
+					{ TitleType.PS1, new TitleTypeProperty { NameResource = "title_type_name_ps1" } },
+					{ TitleType.PS5, new TitleTypeProperty { NameResource = "title_type_name_ps5" } },
+					{ TitleType.PSVita, new TitleTypeProperty { NameResource = "title_type_name_psvita" } },
+					{ TitleType.Xbox, new TitleTypeProperty { NameResource = "title_type_name_xbox" } },
+					{ TitleType.XboxSeries, new TitleTypeProperty { NameResource = "title_type_name_xboxseries" } },
+					{ TitleType.GameCube, new TitleTypeProperty { NameResource = "title_type_name_gamecube" } },
+					{ TitleType.DSi, new TitleTypeProperty { NameResource = "title_type_name_dsi" } },
+					{ TitleType._3DS, new TitleTypeProperty { NameResource = "title_type_name_3ds" } },
+					{ TitleType.New3DS, new TitleTypeProperty { NameResource = "title_type_name_new3ds" } },
+					{ TitleType.NintendoSwitch2, new TitleTypeProperty { NameResource = "title_type_name_nintendo_switch2" } }
 				};
 			}
 			return _titleTypeProperties;
