@@ -1098,7 +1098,11 @@ public class KioskProductView
 			{
 				TitleType.NintendoSwitch,
 				GetGameConfig(service, "GameEnableNintendoSwitch")
-			}
+			},
+			{ TitleType.PS2, GetGameConfig(service, "GameEnablePS2") },
+			{ TitleType.PSP, GetGameConfig(service, "GameEnablePSP") },
+			{ TitleType.DS, GetGameConfig(service, "GameEnableDS") },
+			{ TitleType.PC, GetGameConfig(service, "GameEnablePC") }
 		};
 	}
 

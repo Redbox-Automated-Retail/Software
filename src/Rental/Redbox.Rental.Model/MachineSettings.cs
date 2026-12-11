@@ -15,4 +15,13 @@ public static class MachineSettings
 	public const string GameHasContentWiiU = "GameHasContentWiiU";
 
 	public const string GameHasContentNintendoSwitch = "GameHasContentNintendoSwitch";
+
+	// mods: platforms Redbox never finished wiring up
+	public const string GameHasContentPS2 = "GameHasContentPS2";
+
+	public const string GameHasContentPSP = "GameHasContentPSP";
+
+	public const string GameHasContentDS = "GameHasContentDS";
+
+	public const string GameHasContentPC = "GameHasContentPC";
 }

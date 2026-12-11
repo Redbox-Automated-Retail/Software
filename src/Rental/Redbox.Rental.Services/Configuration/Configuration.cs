@@ -136,7 +136,11 @@ public class Configuration : IConfiguration
 					{
 						TitleType.NintendoSwitch,
 						GetGameConfig(service, "GameEnableNintendoSwitch")
-					}
+					},
+					{ TitleType.PS2, GetGameConfig(service, "GameEnablePS2") },
+					{ TitleType.PSP, GetGameConfig(service, "GameEnablePSP") },
+					{ TitleType.DS, GetGameConfig(service, "GameEnableDS") },
+					{ TitleType.PC, GetGameConfig(service, "GameEnablePC") }
 				};
 			}
 			return _enabledGameTypes;
@@ -179,7 +183,11 @@ public class Configuration : IConfiguration
 					{
 						TitleType.NintendoSwitch,
 						GetMachineSetting(service, "GameHasContentNintendoSwitch")
-					}
+					},
+					{ TitleType.PS2, GetMachineSetting(service, "GameHasContentPS2") },
+					{ TitleType.PSP, GetMachineSetting(service, "GameHasContentPSP") },
+					{ TitleType.DS, GetMachineSetting(service, "GameHasContentDS") },
+					{ TitleType.PC, GetMachineSetting(service, "GameHasContentPC") }
 				};
 			}
 			return _gameHasContentTypes;

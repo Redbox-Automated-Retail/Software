@@ -28,5 +28,9 @@ public enum BrowseFilterType
 	PriceRange,
 	_99Cents,
 	SonySweepstakes,
-	Deals
+	Deals,
+	PS2,
+	PSP,
+	DS,
+	PC
 }

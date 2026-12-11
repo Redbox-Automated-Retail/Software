@@ -328,6 +328,10 @@ with a multi-night deal</value></data>
   <data name="cart_type_action" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="sign_in_point_one_text" xml:space="preserve"><value>Free 1-night DVD rental*</value></data>
   <data name="ps4_button" xml:space="preserve"><value>PS4</value></data>
+  <data name="ps2_button" xml:space="preserve"><value>PS2</value></data>
+  <data name="psp_button" xml:space="preserve"><value>PSP</value></data>
+  <data name="ds_button" xml:space="preserve"><value>DS</value></data>
+  <data name="pc_button" xml:space="preserve"><value>PC</value></data>
   <data name="sign_in" xml:space="preserve"><value>Sign In</value></data>
   <data name="sign_up" xml:space="preserve"><value>Sign Up</value></data>
   <data name="redbox_plus_qr_code_url" xml:space="preserve"><value>https://bit.ly/3gTBT2y</value></data>

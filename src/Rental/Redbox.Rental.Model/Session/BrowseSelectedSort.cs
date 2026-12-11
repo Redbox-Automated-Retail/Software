@@ -55,5 +55,9 @@ public enum BrowseSelectedSort
 	[Display(Name = "$15K Summer Sweeps")]
 	SonySweepstakes,
 	[Display(Name = "Deals")]
-	Deals
+	Deals,
+	[Display(Name = "PSP")]
+	Psp,
+	[Display(Name = "PC")]
+	PC
 }

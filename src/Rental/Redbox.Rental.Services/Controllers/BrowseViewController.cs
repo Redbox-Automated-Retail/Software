@@ -260,7 +260,7 @@ public class BrowseViewController : BaseViewController
 					BrowseState.BrowseMode = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseViewFilter.ForSale : BrowseViewFilter.All);
 				}
 			}
-			else if (BrowseState.BrowseSelectedSort == BrowseSelectedSort.Xbox360 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.XboxOne || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps2 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps3 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps4 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.NintendoDS || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Wii || BrowseState.BrowseSelectedSort == BrowseSelectedSort.WiiU || BrowseState.BrowseSelectedSort == BrowseSelectedSort.NintendoSwitch)
+			else if (BrowseState.BrowseSelectedSort == BrowseSelectedSort.Xbox360 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.XboxOne || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps2 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps3 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps4 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.NintendoDS || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Wii || BrowseState.BrowseSelectedSort == BrowseSelectedSort.WiiU || BrowseState.BrowseSelectedSort == BrowseSelectedSort.NintendoSwitch || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Psp || BrowseState.BrowseSelectedSort == BrowseSelectedSort.PC)
 			{
 				BrowseState.BrowseSelectedSort = BrowseSelectedSort.Newest;
 			}
@@ -552,23 +552,20 @@ public class BrowseViewController : BaseViewController
 			{
 				bool flag4 = PersonalizationFunctions.IsSignedIn && RedboxPlusFunctions.CanShowRedboxPlusRedemption;
 				bool isDeselectable = !BaseViewController.IsADAMode;
-				BrowseMenuButton browseMenuButton = null;
-				int width = (OrchestrationService.IsCultureSpanish() ? 142 : 121);
-				browseMenuButton = CreateGenreMenuButton(Genres.Top20Movies, highlightSelectedGenre, width, isDeselectable);
+				// mods: <- TO GAMES comes back as the first button and TOP 20 goes, as on kiosks before 1.86
+				if (!EndGames)
+				{
+					topMenuModel.MenuButtons.Add(CreateTopBarFamilyButton(TitleFamily.Games));
+				}
 				topMenuModel.MenuButtons.AddRange(new List<BrowseMenuButton>
 				{
 					CreateGenreMenuButton(Genres.ActionAndAdventure, highlightSelectedGenre, flag4 ? 101 : 121, isDeselectable),
 					CreateGenreMenuButton(Genres.Comedy, highlightSelectedGenre, flag4 ? 101 : 121, isDeselectable),
-					CreateGenreMenuButton(Genres.FamilyMovies, highlightSelectedGenre, flag4 ? 101 : 121, isDeselectable),
 					CreateGenreMenuButton(Genres.Horror, highlightSelectedGenre, flag4 ? 101 : 121, isDeselectable),
+					CreateGenreMenuButton(Genres.FamilyMovies, highlightSelectedGenre, flag4 ? 101 : 121, isDeselectable),
 					CreateGenreMenuButton(Genres.Drama, highlightSelectedGenre, flag4 ? 101 : 121, isDeselectable),
-					browseMenuButton,
 					CreateGenreMenuButton(null, highlightSelectedGenre, OrchestrationService.IsCultureSpanish() ? 121 : 142)
 				});
-				if (!EndGames)
-				{
-					topMenuModel.MenuButtons.Add(CreateProductFamilyMenuButton(TitleFamily.Games, ArrowDirection.Right));
-				}
 				if (flag4)
 				{
 					topMenuModel.MenuButtons.Add(CreateSignOutMenuButton());
@@ -577,12 +574,45 @@ public class BrowseViewController : BaseViewController
 		}
 		else
 		{
-			topMenuModel.MenuButtons.AddRange(new List<BrowseMenuButton>
+			// mods: <- TO MOVIES first, then ALL GAMES and the game genres, mirroring the movies page
+			bool isDeselectable = !BaseViewController.IsADAMode;
+			topMenuModel.MenuButtons.Add(CreateTopBarFamilyButton(TitleFamily.Movies));
+			topMenuModel.MenuButtons.Add(CreateGenreMenuButton(null, highlightSelectedGenre, 142));
+			foreach (KeyValuePair<Genres, int> gameGenre in GameGenres)
 			{
-				CreateGenreMenuButton(null, highlightSelectedGenre, 184),
-				CreateProductFamilyMenuButton(TitleFamily.Movies, ArrowDirection.Right, 792)
-			});
+				if (GameGenreHasTitles(gameGenre.Key))
+				{
+					topMenuModel.MenuButtons.Add(CreateGenreMenuButton(gameGenre.Key, highlightSelectedGenre, gameGenre.Value, isDeselectable));
+				}
+			}
 		}
+	}
+
+	// mods: the <- TO GAMES / <- TO MOVIES button at the left of the top bar
+	private static BrowseProductFamilyMenuButton CreateTopBarFamilyButton(TitleFamily productFamily)
+	{
+		BrowseProductFamilyMenuButton button = CreateProductFamilyMenuButton(productFamily, ArrowDirection.Left);
+		button.Width = 160;
+		return button;
+	}
+
+	// mods: game genres for the top bar, with button widths
+	private static readonly List<KeyValuePair<Genres, int>> GameGenres = new List<KeyValuePair<Genres, int>>
+	{
+		new KeyValuePair<Genres, int>(Genres.ActionGames, 186),
+		new KeyValuePair<Genres, int>(Genres.Shooter, 121),
+		new KeyValuePair<Genres, int>(Genres.Sports, 121),
+		new KeyValuePair<Genres, int>(Genres.Fighting, 121),
+		new KeyValuePair<Genres, int>(Genres.FamilyGames, 121),
+		new KeyValuePair<Genres, int>(Genres.MusicAndParty, 160)
+	};
+
+	// mods: hide a game genre button when no game on the kiosk has that genre
+	private static bool GameGenreHasTitles(Genres genre)
+	{
+		List<IKioskProduct> products = null;
+		ServiceLocator.Instance.GetService<IDataService>()?.GetProducts(BrowseViewFilter.All, TitleFamily.Games, TitleType.All, BrowseSort.MerchandiseDate, (long)genre, null, null, null, isADAView: false, null, null, out products);
+		return products != null && products.Count > 0;
 	}
 
 	private static BrowseProductFamilyMenuButton CreateProductFamilyMenuButton(TitleFamily productFamily, ArrowDirection arrowDirection)
@@ -1293,9 +1323,17 @@ public class BrowseViewController : BaseViewController
 		return false;
 	}
 
+	// mods: only offer Coming Soon when this page (movies or games) has something marked coming soon
+	private static bool HasComingSoonTitles()
+	{
+		List<IKioskProduct> products = null;
+		ServiceLocator.Instance.GetService<IDataService>()?.GetProducts(BrowseViewFilter.ComingSoon, BrowseState.TitleFamily, TitleType.All, BrowseSort.MerchandiseDate, null, null, null, null, isADAView: false, null, null, out products);
+		return products != null && products.Count > 0;
+	}
+
 	private static bool ShouldShowComingSoon()
 	{
-		if (CanShowLastFilterButton() && !ShouldShowDeals() && !ShouldShowSonySweepstakes())
+		if (CanShowLastFilterButton() && !ShouldShowDeals() && !ShouldShowSonySweepstakes() && HasComingSoonTitles())
 		{
 			return !ShouldShow99Cents();
 		}
@@ -1306,7 +1344,8 @@ public class BrowseViewController : BaseViewController
 	{
 		if (!ShowTopAZButton())
 		{
-			return BrowseState.TitleFamily == TitleFamily.Movies;
+			// mods: games get A-Z too
+			return BrowseState.TitleFamily == TitleFamily.Movies || BrowseState.TitleFamily == TitleFamily.Games;
 		}
 		return false;
 	}
@@ -1394,6 +1433,18 @@ public class BrowseViewController : BaseViewController
 			break;
 		case BrowseFilterType.NintendoSwitch:
 			SetBrowseFilters(BrowseViewFilter.All, BrowseSelectedSort.NintendoSwitch, TitleType.NintendoSwitch, "browse-filter-family,Nintendo Switch", 1);
+			break;
+		case BrowseFilterType.PS2:
+			SetBrowseFilters(BrowseViewFilter.All, BrowseSelectedSort.Ps2, TitleType.PS2, "browse-filter-family,PS2", 1);
+			break;
+		case BrowseFilterType.PSP:
+			SetBrowseFilters(BrowseViewFilter.All, BrowseSelectedSort.Psp, TitleType.PSP, "browse-filter-family,PSP", 1);
+			break;
+		case BrowseFilterType.DS:
+			SetBrowseFilters(BrowseViewFilter.All, BrowseSelectedSort.NintendoDS, TitleType.DS, "browse-filter-family,Nintendo DS", 1);
+			break;
+		case BrowseFilterType.PC:
+			SetBrowseFilters(BrowseViewFilter.All, BrowseSelectedSort.PC, TitleType.PC, "browse-filter-family,PC", 1);
 			break;
 		case BrowseFilterType.Top20:
 			BrowseState.Genre = Genres.Top20Movies;
@@ -2753,6 +2804,34 @@ public class BrowseViewController : BaseViewController
 		return result;
 	}
 
+	// mods: all game platforms, in the order their filter buttons appear
+	private sealed class GamePlatform
+	{
+		public TitleType TitleType;
+
+		public BrowseFilterType FilterType;
+
+		public BrowseSelectedSort Sort;
+
+		public string ResourceName;
+
+		public int Width;
+	}
+
+	private static readonly GamePlatform[] GamePlatforms = new GamePlatform[11]
+	{
+		new GamePlatform { TitleType = TitleType.PS4, FilterType = BrowseFilterType.PS4, Sort = BrowseSelectedSort.Ps4, ResourceName = "ps4_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.XboxOne, FilterType = BrowseFilterType.XboxOne, Sort = BrowseSelectedSort.XboxOne, ResourceName = "xbox_one_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.NintendoSwitch, FilterType = BrowseFilterType.NintendoSwitch, Sort = BrowseSelectedSort.NintendoSwitch, ResourceName = "nintendo_switch_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.Xbox360, FilterType = BrowseFilterType.Xbox360, Sort = BrowseSelectedSort.Xbox360, ResourceName = "xbox_360_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.PS3, FilterType = BrowseFilterType.PS3, Sort = BrowseSelectedSort.Ps3, ResourceName = "ps3_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.WiiU, FilterType = BrowseFilterType.WiiU, Sort = BrowseSelectedSort.WiiU, ResourceName = "wii_u_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.Wii, FilterType = BrowseFilterType.Wii, Sort = BrowseSelectedSort.Wii, ResourceName = "wii_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.PS2, FilterType = BrowseFilterType.PS2, Sort = BrowseSelectedSort.Ps2, ResourceName = "ps2_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.PSP, FilterType = BrowseFilterType.PSP, Sort = BrowseSelectedSort.Psp, ResourceName = "psp_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.DS, FilterType = BrowseFilterType.DS, Sort = BrowseSelectedSort.NintendoDS, ResourceName = "ds_button", Width = 60 },
+		new GamePlatform { TitleType = TitleType.PC, FilterType = BrowseFilterType.PC, Sort = BrowseSelectedSort.PC, ResourceName = "pc_button", Width = 60 }
+	};
 	private static List<BrowseFilter> CreateBrowseFilters(IConfiguration configuration)
 	{
 		List<BrowseFilter> list = new List<BrowseFilter>();
@@ -2773,49 +2852,20 @@ public class BrowseViewController : BaseViewController
 		});
 		if (BrowseState.TitleFamily == TitleFamily.Games && !configuration.EndGameRentals && !configuration.EndGames)
 		{
-			if (configuration.EnabledGameTypes[TitleType.PS4] && configuration.GameHasContentTypes[TitleType.PS4])
+			// mods: every game platform gets a button, still behind its GameEnable<Platform> config and GameHasContent<Platform> registry toggle
+			foreach (GamePlatform platform in GamePlatforms)
 			{
-				list.Add(new BrowseFilter
+				if (configuration.EnabledGameTypes.TryGetValue(platform.TitleType, out var enabled) && enabled && configuration.GameHasContentTypes.TryGetValue(platform.TitleType, out var hasContent) && hasContent)
 				{
-					ButtonType = BrowseFilterType.PS4,
-					Name = "ps4_button",
-					Height = height,
-					Width = 76,
-					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.Ps4)
-				});
-			}
-			if (configuration.EnabledGameTypes[TitleType.XboxOne] && configuration.GameHasContentTypes[TitleType.XboxOne])
-			{
-				list.Add(new BrowseFilter
-				{
-					ButtonType = BrowseFilterType.XboxOne,
-					Name = "xbox_one_button",
-					Height = height,
-					Width = 96,
-					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.XboxOne)
-				});
-			}
-			if (configuration.EnabledGameTypes[TitleType.NintendoSwitch] && configuration.GameHasContentTypes[TitleType.NintendoSwitch])
-			{
-				list.Add(new BrowseFilter
-				{
-					ButtonType = BrowseFilterType.NintendoSwitch,
-					Name = "nintendo_switch_button",
-					Height = height,
-					Width = 136,
-					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.NintendoSwitch)
-				});
-			}
-			if (configuration.EnabledGameTypes[TitleType.Xbox360] && configuration.GameHasContentTypes[TitleType.Xbox360])
-			{
-				list.Add(new BrowseFilter
-				{
-					ButtonType = BrowseFilterType.Xbox360,
-					Name = "xbox_360_button",
-					Height = height,
-					Width = 96,
-					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.Xbox360)
-				});
+					list.Add(new BrowseFilter
+					{
+						ButtonType = platform.FilterType,
+						Name = platform.ResourceName,
+						Height = height,
+						Width = platform.Width,
+						IsSelected = (browseState.BrowseSelectedSort == platform.Sort)
+					});
+				}
 			}
 		}
 		bool isVisible2 = ShowBottomForSaleButton();
