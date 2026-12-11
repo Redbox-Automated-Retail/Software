@@ -58,6 +58,12 @@ public partial class ShoppingCartViewUserControl : TextToSpeechUserControl, IWPF
 		HandleWPFHit();
 	}
 
+	private void AddGameCommandCommandBinding_Executed(object sender, ExecutedRoutedEventArgs e)
+	{
+		Model?.ProcessOnAddGameButtonClicked();
+		HandleWPFHit();
+	}
+
 	private void ShoppingCartViewUserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
 	{
 		PopulateDisplayProductModels();

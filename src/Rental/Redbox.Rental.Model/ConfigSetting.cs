@@ -102,6 +102,10 @@ public static class ConfigSetting
 
 	public const string AlternateCulture = "AlternateCulture";
 
+	public const string EndGameRentals = "EndGameRentals";
+
+	public const string EndGames = "EndGames";
+
 	public const string FAQDocument = "FAQDocument";
 
 	public const string TermsDocument = "TermsDocument";

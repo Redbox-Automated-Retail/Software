@@ -70,6 +70,8 @@ public class Resources
 
 	public static string add => ResourceManager.GetString("add", resourceCulture);
 
+	public static string add_game_button_text => ResourceManager.GetString("add_game_button_text", resourceCulture);
+
 	public static string add_more => ResourceManager.GetString("add_more", resourceCulture);
 
 	public static string add_movie_button_text => ResourceManager.GetString("add_movie_button_text", resourceCulture);
@@ -593,6 +595,8 @@ public class Resources
 	public static string games_button_games_label => ResourceManager.GetString("games_button_games_label", resourceCulture);
 
 	public static string games_button_rent_and_buy_label => ResourceManager.GetString("games_button_rent_and_buy_label", resourceCulture);
+
+	public static string games_button_rent_label => ResourceManager.GetString("games_button_rent_label", resourceCulture);
 
 	public static string games_button_text => ResourceManager.GetString("games_button_text", resourceCulture);
 
@@ -2303,6 +2307,8 @@ public class Resources
 	public static string start_view_pickup_button_text => ResourceManager.GetString("start_view_pickup_button_text", resourceCulture);
 
 	public static string start_view_rent_and_buy_button => ResourceManager.GetString("start_view_rent_and_buy_button", resourceCulture);
+
+	public static string start_view_rent_and_buy_games_button => ResourceManager.GetString("start_view_rent_and_buy_games_button", resourceCulture);
 
 	public static string start_view_rent_and_buy_movies_button => ResourceManager.GetString("start_view_rent_and_buy_movies_button", resourceCulture);
 

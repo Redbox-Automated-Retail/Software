@@ -49,6 +49,10 @@ public interface IConfiguration
 
 	bool _4KUpsellEnabled { get; }
 
+	bool EndGameRentals { get; }
+
+	bool EndGames { get; }
+
 	int OfflineItemsLimit { get; }
 
 	int OfflineGameRentalLimit { get; }

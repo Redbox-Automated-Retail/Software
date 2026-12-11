@@ -141,6 +141,7 @@ that’s four times better than Blu-ray.</value></data>
   <data name="swipe_view_tap_to_sign_in_message_button" xml:space="preserve"><value>GET THE PASS</value></data>
   <data name="digital_code_alert_title" xml:space="preserve"><value>Digital Code In Cart</value></data>
   <data name="blu_ray" xml:space="preserve"><value>Blu-ray</value></data>
+  <data name="start_view_rent_and_buy_games_button" xml:space="preserve"><value>Games</value></data>
   <data name="add_more" xml:space="preserve"><value>ADD MORE?</value></data>
   <data name="add_to_cart" xml:space="preserve"><value>ADD TO CART</value></data>
   <data name="to_buy_button" xml:space="preserve"><value>TO BUY</value></data>
@@ -697,6 +698,7 @@ By the way, we'd love to have you as a customer, so stick around and browse what
   <data name="view_my_perks" xml:space="preserve"><value>VIEW MY PERKS</value></data>
   <data name="subscription_removal_message" xml:space="preserve"><value>Are you sure you want to remove the subscription or plan from your bag?</value></data>
   <data name="perks_thanks_email_message_text2" xml:space="preserve"><value>Check your inbox for your FREE 1-night DVD rental and more!</value></data>
+  <data name="add_game_button_text" xml:space="preserve"><value>Add Game</value></data>
   <data name="swap_redbox_plus_benefit_with_promo" xml:space="preserve"><value>Promo codes can't be combined with a Redbox+ benefit.  Would you like to use a promo code and remove the Redbox+ benefit?</value></data>
   <data name="redbox_plus_info_close_button_text" xml:space="preserve"><value>OKAY</value></data>
   <data name="perks_signup_info_earn_header" xml:space="preserve"><value>Earn Points</value></data>
@@ -1286,6 +1288,7 @@ or down - it doesn't matter.</value></data>
 ALL</value></data>
   <data name="flag_classics" xml:space="preserve"><value>Classics</value></data>
   <data name="title_type_name_nintendo_switch" xml:space="preserve"><value>Nintendo Switch</value></data>
+  <data name="games_button_rent_label" xml:space="preserve"><value>Rent</value></data>
   <data name="title_rollup_overlay_digital_code_info" xml:space="preserve"><value>What's a Digital Code?</value></data>
   <data name="my_bag" xml:space="preserve"><value>My Bag</value></data>
   <data name="return_visit_promo_offer_expiration_text" xml:space="preserve"><value>expires {0:M/d}</value></data>

@@ -554,6 +554,11 @@ public static class OrchestrationService
 		return ServiceLocator.Instance.GetService<IStoreManager>()?.GetAlternateCulture();
 	}
 
+	public static bool GetCanSellUsedGames()
+	{
+		return ServiceLocator.Instance.GetService<IStoreManager>()?.CanSellUsedGames ?? false;
+	}
+
 	public static bool GetCanSellUsedMovies()
 	{
 		return ServiceLocator.Instance.GetService<IStoreManager>()?.CanSellUsedMovies ?? false;

@@ -8,7 +8,11 @@ public class Commands
 
 	public static readonly RoutedCommand RentOrBuyMoviesCommand = new RoutedCommand();
 
+	public static readonly RoutedCommand RentOrBuyGamesCommand = new RoutedCommand();
+
 	public static readonly RoutedCommand BuyMoviesCommand = new RoutedCommand();
+
+	public static readonly RoutedCommand BuyGamesCommand = new RoutedCommand();
 
 	public static readonly RoutedCommand ReturnProductCommand = new RoutedCommand();
 
@@ -31,6 +35,8 @@ public class Commands
 	public static readonly RoutedCommand BannerClickCommand = new RoutedCommand();
 
 	public static readonly RoutedCommand RentAndBuyMoviesCommand = new RoutedCommand();
+
+	public static readonly RoutedCommand RentAndBuyGamesCommand = new RoutedCommand();
 
 	public static readonly RoutedCommand MoreInfoCommand = new RoutedCommand();
 
@@ -103,6 +109,8 @@ public class Commands
 	public static readonly RoutedCommand PointsBalanceInfoCommand = new RoutedCommand();
 
 	public static readonly RoutedCommand AddMovieCommand = new RoutedCommand();
+
+	public static readonly RoutedCommand AddGameCommand = new RoutedCommand();
 
 	public static readonly RoutedCommand UpdateBagCommand = new RoutedCommand();
 

@@ -224,6 +224,10 @@ public class Configuration : IConfiguration
 
 	public bool _4KUpsellEnabled { get; private set; }
 
+	public bool EndGameRentals { get; private set; }
+
+	public bool EndGames { get; private set; }
+
 	public int OfflineItemsLimit { get; private set; }
 
 	public int OfflineGameRentalLimit { get; private set; }
@@ -413,6 +417,9 @@ public class Configuration : IConfiguration
 		TextToSpeechVolume = ConfigGetValue(service, "system", "General", "TextToSpeechVolume", 100);
 		ButtonAnimationEnabled = ConfigGetValue(service, "system", "General", "ButtonAnimationEnabled", defaultValue: true);
 		UseLowestPriceSortOrder = ConfigGetValue(service, "system", "General", "UserLowestPriceSortOrder", defaultValue: false);
+		// mods: default false so games show unless turned off
+		EndGameRentals = ConfigGetValue(service, "marketing", "MarketingGeneral", "EndGameRentals", defaultValue: false);
+		EndGames = ConfigGetValue(service, "marketing", "MarketingGeneral", "EndGames", defaultValue: false);
 		EarlyIdEnabled = ConfigGetValue(service, "system", "Personalization", "EarlyIDEnabled", defaultValue: false);
 		LoyaltyEnabled = ConfigGetValue(service, "system", "Personalization", "LoyaltyEnabled", defaultValue: false);
 		PerksPassEnabled = ConfigGetValue(service, "system", "Personalization", "PerksPassEnabled", defaultValue: false);

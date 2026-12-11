@@ -60,6 +60,18 @@ public class BrowseViewController : BaseViewController
 
 	private static bool InTitleMarketingMode => BaseViewController.RentalShoppingCartService?.CurrentRentalShoppingCart?.InCartTitleMarketing == true;
 
+	private static bool EndGames
+	{
+		get
+		{
+			if (!Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals || OrchestrationService.GetCanSellUsedGames())
+			{
+				return Redbox.Rental.Services.Configuration.Configuration.Instance.EndGames;
+			}
+			return true;
+		}
+	}
+
 	private static NotifyInputEventHandler NotifiyInputEventHandler { get; set; }
 
 	private static Action RemovePreNotifyInputHandler { get; set; }
@@ -218,23 +230,34 @@ public class BrowseViewController : BaseViewController
 			{
 				if (BrowseState.BrowseSelectedSort == BrowseSelectedSort.Bluray || BrowseState.BrowseSelectedSort == BrowseSelectedSort.DigitalCode || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Alpha || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Dvd || BrowseState.BrowseSelectedSort == BrowseSelectedSort._4KUHD || BrowseState.BrowseSelectedSort == BrowseSelectedSort._99Cents || BrowseState.BrowseSelectedSort == BrowseSelectedSort.SonySweepstakes)
 				{
-					BrowseState.BrowseSelectedSort = BrowseSelectedSort.ForSale;
-					BrowseState.BrowseMode = BrowseViewFilter.ForSale;
+					BrowseState.BrowseSelectedSort = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseSelectedSort.ForSale : BrowseSelectedSort.Newest);
+					BrowseState.BrowseMode = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseViewFilter.ForSale : BrowseViewFilter.All);
 				}
 				else if (BrowseState.BrowseMode == BrowseViewFilter.ComingSoon)
 				{
-					BrowseState.BrowseSelectedSort = BrowseSelectedSort.ForSale;
-					BrowseState.BrowseMode = BrowseViewFilter.ForSale;
+					BrowseState.BrowseSelectedSort = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseSelectedSort.ForSale : BrowseSelectedSort.ComingSoon);
+					if (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals)
+					{
+						BrowseState.BrowseMode = BrowseViewFilter.ForSale;
+					}
 				}
 				else if (BrowseState.BrowseMode == BrowseViewFilter.ForSale)
 				{
-					BrowseState.BrowseSelectedSort = BrowseSelectedSort.Newest;
-					BrowseState.BrowseMode = BrowseViewFilter.All;
+					if (OrchestrationService.GetCanSellUsedGames())
+					{
+						BrowseState.BrowseSelectedSort = BrowseSelectedSort.ForSale;
+						BrowseState.BrowseMode = BrowseViewFilter.ForSale;
+					}
+					else
+					{
+						BrowseState.BrowseSelectedSort = BrowseSelectedSort.Newest;
+						BrowseState.BrowseMode = BrowseViewFilter.All;
+					}
 				}
 				else
 				{
-					BrowseState.BrowseSelectedSort = BrowseSelectedSort.ForSale;
-					BrowseState.BrowseMode = BrowseViewFilter.ForSale;
+					BrowseState.BrowseSelectedSort = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseSelectedSort.ForSale : BrowseSelectedSort.Newest);
+					BrowseState.BrowseMode = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseViewFilter.ForSale : BrowseViewFilter.All);
 				}
 			}
 			else if (BrowseState.BrowseSelectedSort == BrowseSelectedSort.Xbox360 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.XboxOne || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps2 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps3 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Ps4 || BrowseState.BrowseSelectedSort == BrowseSelectedSort.NintendoDS || BrowseState.BrowseSelectedSort == BrowseSelectedSort.Wii || BrowseState.BrowseSelectedSort == BrowseSelectedSort.WiiU || BrowseState.BrowseSelectedSort == BrowseSelectedSort.NintendoSwitch)
@@ -542,6 +565,10 @@ public class BrowseViewController : BaseViewController
 					browseMenuButton,
 					CreateGenreMenuButton(null, highlightSelectedGenre, OrchestrationService.IsCultureSpanish() ? 121 : 142)
 				});
+				if (!EndGames)
+				{
+					topMenuModel.MenuButtons.Add(CreateProductFamilyMenuButton(TitleFamily.Games, ArrowDirection.Right));
+				}
 				if (flag4)
 				{
 					topMenuModel.MenuButtons.Add(CreateSignOutMenuButton());
@@ -650,8 +677,8 @@ public class BrowseViewController : BaseViewController
 		{
 			BrowseState.TitleFamily = ((BrowseState.TitleFamily != TitleFamily.Movies) ? TitleFamily.Movies : TitleFamily.Games);
 			BrowseState.TitleType = TitleType.All;
-			BrowseState.BrowseMode = BrowseViewFilter.ForSale;
-			BrowseState.BrowseSelectedSort = BrowseSelectedSort.ForSale;
+			BrowseState.BrowseMode = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseViewFilter.ForSale : BrowseViewFilter.All);
+			BrowseState.BrowseSelectedSort = (Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals ? BrowseSelectedSort.ForSale : BrowseSelectedSort.Newest);
 			BrowseState.Genre = null;
 			BrowseState.Rating = null;
 			BrowseState.Sort = null;
@@ -700,7 +727,7 @@ public class BrowseViewController : BaseViewController
 		browseViewModel.CheckOutButtonCountText = checkOutButtonCountText;
 		browseViewModel.CheckOutButtonStyle = style;
 		browseViewModel.CheckOutButtonVisibility = (BrowseFunctions.IsRedboxPlusBrowseMode ? Visibility.Collapsed : Visibility.Visible);
-		browseViewModel.SwitchProductFamilyButton1Visibility = Visibility.Collapsed;
+		browseViewModel.SwitchProductFamilyButton1Visibility = ((!BaseViewController.IsADAMode || EndGames) ? Visibility.Collapsed : Visibility.Visible);
 		browseViewModel.SwitchProductFamilyButton1Text = ((BrowseState.TitleFamily == TitleFamily.Movies) ? Resources.games_button_text : Resources.movies_button_text);
 		browseViewModel.AddToADACartLabelText = Resources.add_to_cart_ada_label;
 		browseViewModel.AddToADACartLabelVisibility = ((!BaseViewController.IsADAMode) ? Visibility.Collapsed : Visibility.Visible);
@@ -1194,6 +1221,11 @@ public class BrowseViewController : BaseViewController
 		{
 			return !BrowseFunctions.IsRedboxPlusBrowseMode;
 		}
+		// mods: games For Sale button (1.85 IsForSaleButtonEnabled / ShouldShowForSaleButton)
+		if (service != null && service.CanSellUsedGames && BrowseState.TitleFamily == TitleFamily.Games && !Redbox.Rental.Services.Configuration.Configuration.Instance.EndGames)
+		{
+			return !BrowseFunctions.IsRedboxPlusBrowseMode;
+		}
 		return false;
 	}
 
@@ -1208,7 +1240,8 @@ public class BrowseViewController : BaseViewController
 
 	private static bool ShowTopForSaleButton()
 	{
-		if (Redbox.Rental.Services.Configuration.Configuration.Instance.KioskSession.Browse.ShowTopFilterButtons && !BaseViewController.IsADAMode)
+		// mods: the top filter bar only exists for movies, so games keep the bottom For Sale button
+		if (Redbox.Rental.Services.Configuration.Configuration.Instance.KioskSession.Browse.ShowTopFilterButtons && !BaseViewController.IsADAMode && BrowseState.TitleFamily == TitleFamily.Movies)
 		{
 			return CanShowForSaleButton();
 		}
@@ -2506,7 +2539,7 @@ public class BrowseViewController : BaseViewController
 		}
 		bool flag5 = titleProduct is TitleRollupProduct && titleProduct.KioskProductType == KioskProductType.TitleRollup;
 		Visibility visibility2 = ((BrowseFunctions.IsShoppingCartFull || (!titleProduct.IsSellableAndInStock && !titleProduct.IsEmptyCase) || !(flag5 ? (!((TitleRollupProduct)titleProduct).KioskProducts.All((ITitleProduct x) => BaseViewController.RentalShoppingCartService.CurrentRentalShoppingCart.HasTitleItem(x.ProductId))) : (!BaseViewController.RentalShoppingCartService.CurrentRentalShoppingCart.HasTitleItem(titleProduct.ProductId)))) ? Visibility.Collapsed : Visibility.Visible);
-		browseItemModel.ShowBuy = ((visibility2 != Visibility.Visible || titleProduct.TitleFamily == TitleFamily.Games) ? Visibility.Collapsed : Visibility.Visible);
+		browseItemModel.ShowBuy = ((visibility2 != Visibility.Visible || (titleProduct.TitleFamily == TitleFamily.Games && Redbox.Rental.Services.Configuration.Configuration.Instance.EndGames)) ? Visibility.Collapsed : Visibility.Visible);
 		browseItemModel.ButtonData.Clear();
 		if (!titleProduct.IsEmptyCase)
 		{
@@ -2738,6 +2771,53 @@ public class BrowseViewController : BaseViewController
 			IsDeselectable = isDeselectable,
 			IsVisible = isVisible
 		});
+		if (BrowseState.TitleFamily == TitleFamily.Games && !configuration.EndGameRentals && !configuration.EndGames)
+		{
+			if (configuration.EnabledGameTypes[TitleType.PS4] && configuration.GameHasContentTypes[TitleType.PS4])
+			{
+				list.Add(new BrowseFilter
+				{
+					ButtonType = BrowseFilterType.PS4,
+					Name = "ps4_button",
+					Height = height,
+					Width = 76,
+					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.Ps4)
+				});
+			}
+			if (configuration.EnabledGameTypes[TitleType.XboxOne] && configuration.GameHasContentTypes[TitleType.XboxOne])
+			{
+				list.Add(new BrowseFilter
+				{
+					ButtonType = BrowseFilterType.XboxOne,
+					Name = "xbox_one_button",
+					Height = height,
+					Width = 96,
+					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.XboxOne)
+				});
+			}
+			if (configuration.EnabledGameTypes[TitleType.NintendoSwitch] && configuration.GameHasContentTypes[TitleType.NintendoSwitch])
+			{
+				list.Add(new BrowseFilter
+				{
+					ButtonType = BrowseFilterType.NintendoSwitch,
+					Name = "nintendo_switch_button",
+					Height = height,
+					Width = 136,
+					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.NintendoSwitch)
+				});
+			}
+			if (configuration.EnabledGameTypes[TitleType.Xbox360] && configuration.GameHasContentTypes[TitleType.Xbox360])
+			{
+				list.Add(new BrowseFilter
+				{
+					ButtonType = BrowseFilterType.Xbox360,
+					Name = "xbox_360_button",
+					Height = height,
+					Width = 96,
+					IsSelected = (browseState.BrowseSelectedSort == BrowseSelectedSort.Xbox360)
+				});
+			}
+		}
 		bool isVisible2 = ShowBottomForSaleButton();
 		list.Add(new BrowseFilter
 		{

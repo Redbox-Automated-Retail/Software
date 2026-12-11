@@ -165,12 +165,15 @@ public class StartViewController : BaseViewController
 			startViewModel.OnToggleLanguage += ToggleLanguage;
 			startViewModel.OnToggleADAMode += ToggleAdaMode;
 			startViewModel.OnRentMoviesButtonClicked += GoToMovieBrowseView;
+			startViewModel.OnRentOrBuyGameButtonClicked += GoToGameView;
 			startViewModel.OnRentAndBuyMoviesButtonClicked += GoToRentAndBuyMoviesBrowseView;
+			startViewModel.OnRentAndBuyGamesButtonClicked += GoToRentAndBuyGamesBrowseView;
 			startViewModel.OnPickupButtonClicked += GoToPickupReservationSwipeView;
 			startViewModel.OnReturnButtonClicked += GoToReturnProductView;
 			startViewModel.OnHelpButtonClicked += GoToHelpDocumentView;
 			startViewModel.OnBannerClicked += BannerClicked;
 			startViewModel.OnBuyMoviesButtonClicked += GoToForSaleMovieBrowseView;
+			startViewModel.OnBuyGamesButtonClicked += GoToForSaleGamesBrowseView;
 			startViewModel.OnSignInButtonClicked += ProcessSignInSignOutCommand;
 			startViewModel.OnSignInButtonTooltipClicked += SignInButtonTooltipClicked;
 			ConfigureBurnInTimers(startViewModel);
@@ -329,7 +332,7 @@ public class StartViewController : BaseViewController
 					FrameworkElement startViewUserControl = GetStartViewUserControl();
 					if (startViewModelFromView != null && startViewUserControl != null)
 					{
-						SetCultureSpecificText(startViewModelFromView, startViewUserControl);
+						SetCultureSpecificText(startViewModelFromView, startViewUserControl, hasInstockGames: false);
 					}
 				}, CancellationToken.None, TaskCreationOptions.None, BaseViewController.GetViewService()?.UITaskScheduler);
 			}
@@ -551,23 +554,31 @@ public class StartViewController : BaseViewController
 		if (startViewModel != null && startViewUserControl != null)
 		{
 			IDataService service = ServiceLocator.Instance.GetService<IDataService>();
+			bool flag = (service?.GetInStockGameCount() ?? 0) > 0;
 			DateTime? returnOnlyModeDate = service.GetStore().ReturnOnlyModeDate;
-			bool flag = (startViewModel.IsReturnOnlyMode = returnOnlyModeDate.HasValue && returnOnlyModeDate.Value < DateTime.Now);
-			SetCultureSpecificText(startViewModel, startViewUserControl);
+			bool flag2 = (startViewModel.IsReturnOnlyMode = returnOnlyModeDate.HasValue && returnOnlyModeDate.Value < DateTime.Now);
+			SetCultureSpecificText(startViewModel, startViewUserControl, flag);
 			IStoreManager service2 = ServiceLocator.Instance.GetService<IStoreManager>();
-			bool flag3 = service2.CanSellUsedMovies && service2.PurchasePrice > 0m;
-			bool flag4 = false;
-			startViewModel.RentMoviesGamesTextVisibility = (flag4 ? Visibility.Collapsed : Visibility.Visible);
-			startViewModel.RentAndBuyMoviesGamesTextVisibility = ((!flag4) ? Visibility.Collapsed : Visibility.Visible);
-			startViewModel.BuyMoviesOrGamesButtonVisibility = ((!flag3 || flag || flag4) ? Visibility.Collapsed : Visibility.Visible);
+			bool flag4 = service2.CanSellUsedMovies && service2.PurchasePrice > 0m;
+			bool flag5 = false;
+			startViewModel.RentMoviesGamesTextVisibility = (flag5 ? Visibility.Collapsed : Visibility.Visible);
+			startViewModel.RentAndBuyMoviesGamesTextVisibility = ((!flag5) ? Visibility.Collapsed : Visibility.Visible);
+			startViewModel.BuyMoviesOrGamesButtonVisibility = ((!flag4 || flag2 || flag5) ? Visibility.Collapsed : Visibility.Visible);
 			startViewModel.RentAndBuyMoviesButtonTextVisibility = ((startViewModel.BuyMoviesOrGamesButtonVisibility != Visibility.Visible) ? Visibility.Collapsed : Visibility.Visible);
-			startViewModel.SecondaryButtonsColumn = ((startViewModel.BuyMoviesOrGamesButtonVisibility != Visibility.Visible) ? 1 : 2);
-			startViewModel.SecondaryButtonsMargin = ((startViewModel.BuyMoviesOrGamesButtonVisibility != Visibility.Visible) ? new Thickness(0.0, 0.0, 115.0, 0.0) : new Thickness(0.0, 0.0, 15.0, 0.0));
-			startViewModel.KioskClosingMessageVisibility = ((!flag) ? Visibility.Collapsed : Visibility.Visible);
+			startViewModel.BuyGamesButtonVisibility = ((!flag4 || !service2.CanSellUsedGames || flag2 || flag5 || Redbox.Rental.Services.Configuration.Configuration.Instance.EndGames) ? Visibility.Collapsed : Visibility.Visible);
+			startViewModel.RentAndBuyGamesButtonTextVisibility = ((startViewModel.BuyGamesButtonVisibility != Visibility.Visible) ? Visibility.Collapsed : Visibility.Visible);
+			startViewModel.RentOrBuyGamesButtonVisibility = (((Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals || Redbox.Rental.Services.Configuration.Configuration.Instance.EndGames) | flag2) ? Visibility.Collapsed : Visibility.Visible);
+			startViewModel.SecondaryButtonsColumn = ((startViewModel.BuyMoviesOrGamesButtonVisibility != Visibility.Visible && startViewModel.BuyGamesButtonVisibility != Visibility.Visible) ? 1 : 2);
+			startViewModel.SecondaryButtonsMargin = ((startViewModel.BuyMoviesOrGamesButtonVisibility != Visibility.Visible && startViewModel.BuyGamesButtonVisibility != Visibility.Visible) ? new Thickness(0.0, 0.0, 115.0, 0.0) : new Thickness(0.0, 0.0, 15.0, 0.0));
+			startViewModel.KioskClosingMessageVisibility = ((!flag2) ? Visibility.Collapsed : Visibility.Visible);
 			List<IKioskProduct> products = null;
-			bool buyMoviesEnabled = !(service?.GetProducts(BrowseViewFilter.ForSale, TitleFamily.All, TitleType.All, BrowseSort.MerchandiseDate, null, null, null, null, isADAView: false, null, null, out products)).Any() && products.Any((IKioskProduct x) => ((ITitleProduct)x).TitleFamily == TitleFamily.Movies);
+			ErrorList source = service?.GetProducts(BrowseViewFilter.ForSale, TitleFamily.All, TitleType.All, BrowseSort.MerchandiseDate, null, null, null, null, isADAView: false, null, null, out products);
+			bool buyGamesEnabled = !source.Any() && products.Any((IKioskProduct x) => ((ITitleProduct)x).TitleFamily == TitleFamily.Games);
+			bool buyMoviesEnabled = !source.Any() && products.Any((IKioskProduct x) => ((ITitleProduct)x).TitleFamily == TitleFamily.Movies);
+			startViewModel.RentGamesEnabled = flag;
+			startViewModel.BuyGamesEnabled = buyGamesEnabled;
 			startViewModel.BuyMoviesEnabled = buyMoviesEnabled;
-			ServiceLocator.Instance.GetService<IMacroService>()["Start:BuyMoviesOrGames"] = "Movies";
+			ServiceLocator.Instance.GetService<IMacroService>()["Start:BuyMoviesOrGames"] = "Movies" + (service2.CanSellUsedGames ? " and Games" : string.Empty);
 			startViewModel.AdaButtonCheckmarkVisibility = ((!BaseViewController.ApplicationState.IsADAAccessible) ? Visibility.Collapsed : Visibility.Visible);
 			SetSignInButtonVisibility(startViewModel);
 			if (IsDarkMode)
@@ -1384,7 +1395,7 @@ public class StartViewController : BaseViewController
 		OrchestrationService.InvokeLocalizationReloadCallback();
 	}
 
-	private static void SetCultureSpecificText(StartViewModel startViewModel, FrameworkElement startViewUserControl)
+	private static void SetCultureSpecificText(StartViewModel startViewModel, FrameworkElement startViewUserControl, bool hasInstockGames)
 	{
 		OrchestrationService.SetCurrentUICulture();
 		ServiceLocator.Instance.GetService<IStoreManager>();
@@ -1398,6 +1409,10 @@ public class StartViewController : BaseViewController
 		startViewModel.BurnInViewLabelText = Resources.burn_in_view_label;
 		startViewModel.BuyMoviesOrGamesButtonTextLine1 = Resources.buy_movies_button_text;
 		startViewModel.BuyMoviesOrGamesButtonTextLine2 = Resources.buy_movies_or_games_line2;
+		startViewModel.BuyGamesButtonTextLine1 = Resources.buy_games_line1;
+		startViewModel.BuyGamesButtonTextLine2 = Resources.buy_games_line2;
+		startViewModel.GamesButtonTextLine1 = (flag ? Resources.start_view_rent_and_buy_games_button : Resources.games_button_rent_label);
+		startViewModel.GamesButtonTextLine2 = (flag ? Resources.start_view_rent_and_buy_button : Resources.games_button_games_label);
 		startViewModel.AdaTurnedOnLabelText = Resources.ada_turned_on_label_text;
 		startViewModel.ToggleSignInButtonText = (PersonalizationFunctions.IsSignedIn ? Resources.sign_out_button : Resources.button_sign_in);
 		startViewModel.SignUpButtonText = (PersonalizationFunctions.IsSignedIn ? null : Resources.button_sign_up);
@@ -1548,6 +1563,25 @@ public class StartViewController : BaseViewController
 			break;
 		}
 		OrchestrationService.ViewShow("browse_view", BrowseFunctions.GetBrowseViewparameters());
+	}
+
+	private static void GoToForSaleGamesBrowseView()
+	{
+		PrepareToLeaveStartView();
+		GoToBrowseView("buy_games_button", TitleFamily.Games, "StartBuyGames");
+	}
+
+	private static void GoToGameView()
+	{
+		PrepareToLeaveStartView();
+		_ = Redbox.Rental.Services.Configuration.Configuration.Instance;
+		GoToBrowseView("games_button", TitleFamily.Games, "StartGames");
+	}
+
+	private static void GoToRentAndBuyGamesBrowseView()
+	{
+		PrepareToLeaveStartView();
+		GoToBrowseView("rent_and_buy_games_button", TitleFamily.Games, "StartRentAndBuyGames");
 	}
 
 	private static void GoToBrowseView(string pressedButtonName, TitleFamily titleFamily, string analyticsButtonName)

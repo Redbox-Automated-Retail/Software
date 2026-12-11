@@ -6,6 +6,7 @@
     <CommandBinding Command="{x:Static localbase:Commands.PromoCodeCommand}" Executed="PromoCodeCommandBinding_Executed" />
     <CommandBinding Command="{x:Static localbase:Commands.PayCommand}" Executed="PayCommandBinding_Executed" />
     <CommandBinding Command="{x:Static localbase:Commands.AddMovieCommand}" Executed="AddMovieCommandCommandBinding_Executed" />
+    <CommandBinding Command="{x:Static localbase:Commands.AddGameCommand}" Executed="AddGameCommandCommandBinding_Executed" />
     <CommandBinding Command="{x:Static localbase:Commands.UpdateBagCommand}" Executed="UpdateBagCommandCommandBinding_Executed" />
     <CommandBinding Command="{x:Static localbase:Commands.BrowseItemCancelCommand}" Executed="BrowseItemCancelCommandBinding_Executed" />
     <CommandBinding Command="{x:Static localbase:Commands.SignInCommand}" Executed="SignInCommandBinding_Executed" />
@@ -60,6 +61,9 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
               <Redbox:RoundedButton Name="AddMovieButton" Style="{StaticResource button_light_medium_secondary_style}" Margin="15,0,0,0" Command="{x:Static localbase:Commands.AddMovieCommand}" Visibility="{Binding Path=AddMovieButtonVisibility}">
                 <TextBlock Name="AddMovieButtonText" Style="{StaticResource button_text_medium_style}" Text="{Binding Path=AddMovieButtonText, FallbackValue=ADD MOVIE}" />
+              </Redbox:RoundedButton>
+              <Redbox:RoundedButton Name="AddGameButton" Style="{StaticResource button_light_medium_secondary_style}" Margin="15,0,0,0" Command="{x:Static localbase:Commands.AddGameCommand}" Visibility="{Binding Path=AddGameButtonVisibility}">
+                <TextBlock Name="AddGameButtonText" Style="{StaticResource button_text_medium_style}" Text="{Binding Path=AddGameButtonText, FallbackValue=ADD GAME}" />
               </Redbox:RoundedButton>
               <Redbox:RoundedButton Name="RedboxPlusInfoButton" Height="30" Margin="10,0,10,0" Style="{StaticResource transparent_button_style}" VerticalAlignment="Center" HorizontalAlignment="Right" Command="{Binding RedboxPlusInfoCommand}" Visibility="{Binding Path=RedboxPlusMovieInfoVisibility, FallbackValue=Visible}">
                 <StackPanel Orientation="Horizontal">

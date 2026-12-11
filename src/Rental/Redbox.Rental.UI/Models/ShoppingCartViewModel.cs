@@ -27,6 +27,8 @@ public class ShoppingCartViewModel : DependencyObject
 
 	public static readonly DependencyProperty AddMovieButtonVisibilityProperty = DependencyProperty.Register("AddMovieButtonVisibility", typeof(Visibility), typeof(ShoppingCartViewModel), new FrameworkPropertyMetadata(Visibility.Visible));
 
+	public static readonly DependencyProperty AddGameButtonVisibilityProperty = DependencyProperty.Register("AddGameButtonVisibility", typeof(Visibility), typeof(ShoppingCartViewModel), new FrameworkPropertyMetadata(Visibility.Visible));
+
 	public static readonly DependencyProperty UpdateBagButtonVisibilityProperty = DependencyProperty.Register("UpdateBagButtonVisibility", typeof(Visibility), typeof(ShoppingCartViewModel), new FrameworkPropertyMetadata(Visibility.Visible));
 
 	public static readonly DependencyProperty DisplayProductModelsProperty = DependencyProperty.Register("DisplayProductModels", typeof(List<DisplayCheckoutProductModel>), typeof(ShoppingCartViewModel), new FrameworkPropertyMetadata(null));
@@ -113,6 +115,8 @@ public class ShoppingCartViewModel : DependencyObject
 	public string PromoCodeButtonText { get; set; }
 
 	public string AddMovieButtonText { get; set; }
+
+	public string AddGameButtonText { get; set; }
 
 	public string UpdateBagButtonText { get; set; }
 
@@ -437,6 +441,21 @@ public class ShoppingCartViewModel : DependencyObject
 		}
 	}
 
+	public Visibility AddGameButtonVisibility
+	{
+		get
+		{
+			return base.Dispatcher.Invoke(() => (Visibility)GetValue(AddGameButtonVisibilityProperty));
+		}
+		set
+		{
+			base.Dispatcher.Invoke(delegate
+			{
+				SetValue(AddGameButtonVisibilityProperty, value);
+			});
+		}
+	}
+
 	public bool PromoCodeButtonEnabled
 	{
 		get
@@ -702,6 +721,8 @@ public class ShoppingCartViewModel : DependencyObject
 
 	public event Action OnAddMovieButtonClicked;
 
+	public event Action OnAddGameButtonClicked;
+
 	public event Action OnUpdateBagButtonClicked;
 
 	public event Action OnSignInButtonClicked;
@@ -794,6 +815,14 @@ public class ShoppingCartViewModel : DependencyObject
 		if (OnAddMovieButtonClicked != null)
 		{
 			OnAddMovieButtonClicked();
+		}
+	}
+
+	public void ProcessOnAddGameButtonClicked()
+	{
+		if (OnAddGameButtonClicked != null)
+		{
+			OnAddGameButtonClicked();
 		}
 	}
 

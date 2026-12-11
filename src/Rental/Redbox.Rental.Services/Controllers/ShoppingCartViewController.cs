@@ -42,6 +42,18 @@ public class ShoppingCartViewController : BaseLoyaltyController
 
 	private static IKioskClientService KioskClientService => ServiceLocator.Instance.GetService<IKioskClientService>();
 
+	private static bool EndGames
+	{
+		get
+		{
+			if (!Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals || OrchestrationService.GetCanSellUsedGames())
+			{
+				return Redbox.Rental.Services.Configuration.Configuration.Instance.EndGames;
+			}
+			return true;
+		}
+	}
+
 	public static void ConfigureShoppingCartView()
 	{
 		FrameworkElement viewUserControl = BaseViewController.GetViewUserControl();
@@ -179,6 +191,9 @@ public class ShoppingCartViewController : BaseLoyaltyController
 		goto IL_0035;
 		IL_0035:
 		shoppingCartViewModel.AddMovieButtonVisibility = (Visibility)addMovieButtonVisibility;
+		bool flag = (ServiceLocator.Instance.GetService<IDataService>()?.GetInStockGameCount() ?? 0) > 0;
+		IRentalShoppingCartService rentalShoppingCartService2 = BaseViewController.RentalShoppingCartService;
+		shoppingCartViewModel.AddGameButtonVisibility = ((rentalShoppingCartService2 == null || rentalShoppingCartService2.CurrentRentalShoppingCart.IsFull || BaseViewController.IsADAMode || !flag || EndGames) ? Visibility.Collapsed : Visibility.Visible);
 		shoppingCartViewModel.DisplayProductModels = CreateDisplayProductModelsFromCartItems(shoppingCartViewModel);
 	}
 
@@ -317,6 +332,7 @@ public class ShoppingCartViewController : BaseLoyaltyController
 	{
 		shoppingCartViewModel.OnBackButtonClicked += ShoppingCartViewModel_OnBackButtonClicked;
 		shoppingCartViewModel.OnAddMovieButtonClicked += ShoppingCartViewModel_OnAddMovieButtonClicked;
+		shoppingCartViewModel.OnAddGameButtonClicked += ShoppingCartViewModel_OnAddGameButtonClicked;
 		shoppingCartViewModel.OnSignInButtonClicked += ShoppingCartViewModel_OnSignInButtonClicked;
 		shoppingCartViewModel.OnUsePointsButtonClicked += ShoppingCartViewModel_OnUsePointsButtonClicked;
 		shoppingCartViewModel.OnPointsBalanceInfoButtonClicked += ShoppingCartViewModel_OnPointsBalanceInfoButtonClicked;
@@ -628,6 +644,16 @@ public class ShoppingCartViewController : BaseLoyaltyController
 		}
 	}
 
+	private static void ShoppingCartViewModel_OnAddGameButtonClicked()
+	{
+		BaseViewController.AnalyticsService?.AddButtonPressEvent("ShoppingCartAddGame");
+		if (BaseViewController.RentalShoppingCartService?.CurrentRentalShoppingCart != null)
+		{
+			BaseViewController.RentalShoppingCartService.CurrentRentalShoppingCart.InCartTitleMarketing = false;
+		}
+		BrowseProducts(TitleFamily.Games, null, null, null);
+	}
+
 	private static void ShoppingCartViewModel_OnBackButtonClicked()
 	{
 		BaseViewController.AnalyticsService?.AddButtonPressEvent("ShoppingCartBack");
@@ -667,11 +693,11 @@ public class ShoppingCartViewController : BaseLoyaltyController
 	{
 		BrowseState.TitleFamily = titleFamily;
 		BrowseState.TitleType = TitleType.All;
-		BrowseState.BrowseSelectedSort = ((titleFamily == TitleFamily.Games) ? BrowseSelectedSort.ForSale : BrowseSelectedSort.Newest);
+		BrowseState.BrowseSelectedSort = ((titleFamily == TitleFamily.Games && Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals) ? BrowseSelectedSort.ForSale : BrowseSelectedSort.Newest);
 		BrowseState.Genre = genre;
 		BrowseState.Rating = rating;
 		BrowseState.Sort = sort;
-		BrowseState.BrowseMode = ((titleFamily == TitleFamily.Games) ? BrowseViewFilter.ForSale : BrowseViewFilter.All);
+		BrowseState.BrowseMode = ((titleFamily == TitleFamily.Games && Redbox.Rental.Services.Configuration.Configuration.Instance.EndGameRentals) ? BrowseViewFilter.ForSale : BrowseViewFilter.All);
 		BrowseState.PageNumber = 1;
 		BrowseState.BrowsePriceRangeFilter = null;
 		BrowseState.BrowseStudio = null;
@@ -793,6 +819,7 @@ public class ShoppingCartViewController : BaseLoyaltyController
 			}
 		}
 		shoppingCartViewModel.AddMovieButtonText = Resources.add_movie_button_text.ToUpper();
+		shoppingCartViewModel.AddGameButtonText = Resources.add_game_button_text.ToUpper();
 		shoppingCartViewModel.UpdateBagButtonText = Resources.update_bag.ToUpper();
 		shoppingCartViewModel.UpdateBagButtonVisibility = ((!BaseViewController.IsADAMode) ? Visibility.Collapsed : Visibility.Visible);
 		UpdateADARedboxPlusMovieInfo(shoppingCartViewModel, rentalShoppingCart);
