@@ -3,6 +3,7 @@
   <UIElement.CommandBindings>
     <CommandBinding Command="{x:Static UI:Commands.BannerClickCommand}" Executed="BannerClickCommandBinding_Executed" />
     <CommandBinding Command="{x:Static UI:Commands.RentOrBuyMoviesCommand}" Executed="RentOrBuyMoviesCommandBinding_Executed" CanExecute="RentOrBuyMoviesCommandBinding_CanExecute" />
+    <CommandBinding Command="{x:Static UI:Commands.RentOrBuyGamesCommand}" Executed="RentOrBuyGamesCommandBinding_Executed" CanExecute="RentOrBuyGamesCommandBinding_CanExecute" />
     <CommandBinding Command="{x:Static UI:Commands.BuyMoviesCommand}" Executed="BuyMoviesCommandBinding_Executed" CanExecute="BuyMoviesCommandBinding_CanExecute" />
     <CommandBinding Command="{x:Static UI:Commands.PickupProductCommand}" Executed="PickupProductCommandBinding_Executed" />
     <CommandBinding Command="{x:Static UI:Commands.ReturnProductCommand}" Executed="ReturnProductCommandBinding_Executed" />
@@ -16,6 +17,7 @@
     <ResourceDictionary>
       <RedboxControls:BoolToVisibilityConverter x:Key="BoolToVisibility" />
       <RedboxControls:ReverseBoolToVisibilityConverter x:Key="NotBoolToVisibility" />
+    <Controls:UpperCaseConverter x:Key="UpperCase" />
     </ResourceDictionary>
   </FrameworkElement.Resources>
   <Grid Background="{Binding Path=MainGridBackground, FallbackValue=White}">
@@ -45,6 +47,17 @@
             <StackPanel Orientation="Horizontal">
               <Image Width="36" Height="30" Margin="32,0,8,0" Source="{Binding Path=AllMoviesButtonImageSource, FallbackValue='pack://Application:,,,/Redbox.Rental.UI;component/Assets/Images/Movie Icon white.png'}" />
               <TextBlock VerticalAlignment="Center" Padding="4,0,32,0" Style="{Binding Path=ExtraLargeButtonTextStyle, FallbackValue={StaticResource button_text_large_style}}" Text="{Binding Path=AllMoviesButtonTextLine1, FallbackValue=RENT MOVIES}" />
+            </StackPanel>
+          </RedboxControls:RoundedButton>
+          <!-- mods: Rent Games button; this layout never had one -->
+          <RedboxControls:RoundedButton Name="games_button" Margin="12,0,12,0" Command="{x:Static UI:Commands.RentOrBuyGamesCommand}" Style="{Binding Path=ExtraLargePrimaryButtonStyle, FallbackValue={StaticResource button_light_extra_large_primary_style}}" Visibility="{Binding Path=RentOrBuyGamesButtonVisibility, FallbackValue=Collapsed}">
+            <StackPanel Orientation="Horizontal">
+              <Rectangle Width="40" Height="30" Margin="32,0,8,0" Fill="{Binding Path=Foreground, ElementName=games_button_text}">
+                <Rectangle.OpacityMask>
+                  <ImageBrush Stretch="Uniform" ImageSource="pack://Application:,,,/Redbox.Rental.UI;component/Assets/Images/gameControllerIconCopy.png" />
+                </Rectangle.OpacityMask>
+              </Rectangle>
+              <TextBlock Name="games_button_text" VerticalAlignment="Center" Padding="4,0,32,0" Style="{Binding Path=ExtraLargeButtonTextStyle, FallbackValue={StaticResource button_text_large_style}}"><Run Text="{Binding Path=GamesButtonTextLine1, Mode=OneWay, Converter={StaticResource UpperCase}, FallbackValue=RENT}" /><Run Text=" " /><Run Text="{Binding Path=GamesButtonTextLine2, Mode=OneWay, Converter={StaticResource UpperCase}, FallbackValue=GAMES}" /></TextBlock>
             </StackPanel>
           </RedboxControls:RoundedButton>
           <RedboxControls:RoundedButton Name="buy_movies_button" Margin="12,0,12,0" Command="{x:Static UI:Commands.BuyMoviesCommand}" Style="{Binding Path=ExtraLargePrimaryButtonStyle, FallbackValue={StaticResource button_light_extra_large_primary_style}}" IsEnabled="{Binding BuyMoviesEnabled}" Visibility="{Binding Path=BuyMoviesOrGamesButtonVisibility, FallbackValue=Visible}">

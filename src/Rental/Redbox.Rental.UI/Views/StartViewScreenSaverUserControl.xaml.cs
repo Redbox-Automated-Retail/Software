@@ -21,6 +21,7 @@ public partial class StartViewScreenSaverUserControl : TextToSpeechUserControl, 
 		ApplyTheme();
 		RegisterRoutedCommand("BannerClickCommand", Redbox.Rental.UI.Commands.BannerClickCommand);
 		RegisterRoutedCommand("RentOrBuyMoviesCommand", Redbox.Rental.UI.Commands.RentOrBuyMoviesCommand);
+		RegisterRoutedCommand("RentOrBuyGamesCommand", Redbox.Rental.UI.Commands.RentOrBuyGamesCommand);
 		RegisterRoutedCommand("BuyMoviesCommand", Redbox.Rental.UI.Commands.BuyMoviesCommand);
 		RegisterRoutedCommand("ReturnProductCommand", Redbox.Rental.UI.Commands.ReturnProductCommand);
 		RegisterRoutedCommand("PickupProductCommand", Redbox.Rental.UI.Commands.PickupProductCommand);
@@ -36,6 +37,7 @@ public partial class StartViewScreenSaverUserControl : TextToSpeechUserControl, 
 	{
 		ITheme obj = ServiceLocator.Instance.GetService<IThemeService>()?.CurrentTheme;
 		obj?.SetStyle(all_movies_button);
+		obj?.SetStyle(games_button);
 		obj?.SetStyle(buy_movies_button);
 		obj?.SetStyle(online_pickup_button);
 		obj?.SetStyle(return_button);
@@ -71,6 +73,21 @@ public partial class StartViewScreenSaverUserControl : TextToSpeechUserControl, 
 		RunCommandOnce(delegate
 		{
 			StartViewModel?.ProcessRentMovieButtonClick();
+			HandleWPFHit();
+		});
+	}
+
+	// mods: Rent Games button
+	private void RentOrBuyGamesCommandBinding_CanExecute(object sender, CanExecuteRoutedEventArgs e)
+	{
+		e.CanExecute = games_button.Visibility == Visibility.Visible;
+	}
+
+	private void RentOrBuyGamesCommandBinding_Executed(object sender, ExecutedRoutedEventArgs e)
+	{
+		RunCommandOnce(delegate
+		{
+			StartViewModel?.ProcessRentOrBuyGameButtonClick();
 			HandleWPFHit();
 		});
 	}
