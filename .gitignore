@@ -405,3 +405,6 @@ FodyWeavers.xsd
 
 # build/release.ps1 output
 /out/
+
+# rb-modinstall and package builds
+src/Tools/ModInstaller/out/
