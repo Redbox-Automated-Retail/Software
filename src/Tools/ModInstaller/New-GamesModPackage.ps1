@@ -17,6 +17,12 @@ $dirty = [bool](git -C $repo status --porcelain -- src/Rental)
 if ($dirty) { Write-Warning "src/Rental has uncommitted changes; the package is built from the working tree" }
 
 $msbuild = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+if (-not $msbuild) {
+    # vswhere skips installs it thinks are incomplete (for example mid-update); look for MSBuild directly
+    $msbuild = Get-ChildItem "$env:ProgramFiles\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\MSBuild.exe",
+        "${env:ProgramFiles(x86)}\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\MSBuild.exe" -ErrorAction SilentlyContinue |
+        Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
 if (-not $msbuild) { throw "MSBuild not found (install Visual Studio or the Build Tools)" }
 $artifacts = Join-Path $Out "build"
 foreach ($p in "Redbox.Rental.Model", "Redbox.Rental.UI", "Redbox.Rental.Services") {

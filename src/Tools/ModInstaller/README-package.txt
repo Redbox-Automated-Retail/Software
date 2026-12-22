@@ -17,6 +17,10 @@ Redbox switched both on for every kiosk when it stopped renting games, and while
 has no RENT GAMES button and no games show anywhere, whatever the switches above say. Setting EndGames back to true
 hides games again without uninstalling.
 
+The field maintenance and control panel logins accept any user name and password, since there is no Redbox
+backend to check them against. (The mod replaces Redbox.Rental.Services.dll, which is where logins are checked,
+so this also replaces any older login patch.)
+
 The consoles Redbox never had use these product type IDs in the catalog (TitleManager):
   PS1 101, PS5 102, PS Vita 103, Xbox 104, Xbox Series X|S 105, GameCube 106, DSi 107, 3DS 108, New 3DS 109,
   Switch 2 110.
