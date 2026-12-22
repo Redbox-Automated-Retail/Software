@@ -12,6 +12,11 @@ GameHasContent<name> = true in the registry (HKLM\SOFTWARE\WOW6432Node\Redbox\RE
 shows only when both are true. To hide one, set either to false, for example GameEnablePS5 in system.config.
 Updates don't set them again, so your changes stay; uninstall puts back the values from before the mod.
 
+It also sets EndGameRentals and EndGames to false in the MarketingGeneral category of data\marketing.config.
+Redbox switched both on for every kiosk when it stopped renting games, and while either is true the start screen
+has no RENT GAMES button and no games show anywhere, whatever the switches above say. Setting EndGames back to true
+hides games again without uninstalling.
+
 The consoles Redbox never had use these product type IDs in the catalog (TitleManager):
   PS1 101, PS5 102, PS Vita 103, Xbox 104, Xbox Series X|S 105, GameCube 106, DSi 107, 3DS 108, New 3DS 109,
   Switch 2 110.
@@ -31,8 +36,9 @@ It will:
   - back up the three engine files it replaces;
   - stop the Redbox services and the Kiosk Engine;
   - copy the new files in (if KioskShell relaunches the engine meanwhile, it stops it again);
-  - set GameEnable<name> in system.config and GameHasContent<name> in the registry for every console
-    (system.config is also copied to system.config.before-mod in the backup folder);
+  - set GameEnable<name> in system.config and GameHasContent<name> in the registry for every console, and
+    EndGameRentals / EndGames = false in marketing.config (each file is also copied to <file>.before-mod in the
+    backup folder);
   - start the services that were running and launch the engine.
 If a file or setting can't be changed, it puts the old files and settings back before starting everything again.
 
@@ -40,7 +46,7 @@ If a file or setting can't be changed, it puts the old files and settings back b
 Undoing it
 ----------
 Double-click uninstall.cmd. It puts back the original files (from before the first install, even after updates)
-and the old system.config and registry values (settings the mod added are removed), then restarts everything the same way. status.cmd shows what is installed.
+and the old system.config, marketing.config and registry values (settings the mod added are removed), then restarts everything the same way. status.cmd shows what is installed.
 
 Backups, registry exports and a log are in %ProgramData%\Redbox\mods\games. After an uninstall that folder is
 renamed games.uninstalled-<date>, and kept.

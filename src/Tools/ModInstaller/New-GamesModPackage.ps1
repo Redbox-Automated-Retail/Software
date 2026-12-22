@@ -57,6 +57,9 @@ $mod = [ordered]@{
     # every console switched on (system.config) and marked as stocked (the engine's registry machine settings);
     # the installer sets each one once and uninstall puts the old values back
     SystemConfig = [ordered]@{ Games = $gameEnable }
+    # when Redbox stopped renting games it set EndGameRentals / EndGames = true in the kiosks' marketing.config,
+    # and the Rental UI hides the RENT GAMES button and every game while either is true, whatever the switches above say
+    MarketingConfig = [ordered]@{ MarketingGeneral = [ordered]@{ EndGameRentals = "false"; EndGames = "false" } }
     MachineSettings = [ordered]@{ Store = $gameHasContent }
 }
 ($mod | ConvertTo-Json -Depth 5) | Set-Content (Join-Path $stage "mod.json") -Encoding ASCII

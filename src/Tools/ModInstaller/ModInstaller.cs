@@ -6,7 +6,7 @@
 //
 // install: checks the payload against mod.json and the kiosk's engine version, exports the Redbox registry keys,
 // backs up every file it will replace, stops the Redbox services and the Kiosk Engine, copies the payload, then
-// applies the package's system.config and machine (registry) settings, then starts the services that were running
+// applies the package's system.config, marketing.config and machine (registry) settings, then starts the services that were running
 // and launches the engine. A failed copy puts the old files and settings back first.
 // Backups live in %ProgramData%\Redbox\mods\<id>\ and are kept from the first install, so uninstall always returns
 // the kiosk to how it was before the mod, even after several updates.
@@ -135,9 +135,16 @@ namespace Redbox.ModInstaller
             bool engineWasRunning;
             StopEverything(out stopped, out engineWasRunning);
             bool ok = false;
-            Dictionary<string, object> configChanges = Json.Obj(state, "ConfigChanges") ?? new Dictionary<string, object>();
+            // per config file (keyed by its state.json key): what earlier installs recorded, and that plus this run's
+            Dictionary<string, Dictionary<string, object>> configChanges = new Dictionary<string, Dictionary<string, object>>();
+            Dictionary<string, Dictionary<string, object>> newConfig = new Dictionary<string, Dictionary<string, object>>();
+            foreach (ConfigFile cf in ConfigFiles)
+            {
+                configChanges[cf.StateKey] = Json.Obj(state, cf.StateKey) ?? new Dictionary<string, object>();
+                newConfig[cf.StateKey] = new Dictionary<string, object>(configChanges[cf.StateKey]);
+            }
             Dictionary<string, object> registryChanges = Json.Obj(state, "RegistryChanges") ?? new Dictionary<string, object>();
-            Dictionary<string, object> newConfig = new Dictionary<string, object>(), newRegistry = new Dictionary<string, object>();
+            Dictionary<string, object> newRegistry = new Dictionary<string, object>();
             try
             {
                 foreach (object f in files)
@@ -148,7 +155,6 @@ namespace Redbox.ModInstaller
                     Log("installed " + rel);
                 }
                 // settings recorded by an earlier install are skipped (see ApplySettings); this run's go in newConfig/newRegistry
-                foreach (string k in configChanges.Keys) newConfig[k] = configChanges[k];
                 foreach (string k in registryChanges.Keys) newRegistry[k] = registryChanges[k];
                 ApplySettings(mod, newConfig, newRegistry);
                 ok = true;
@@ -156,13 +162,18 @@ namespace Redbox.ModInstaller
             catch (Exception e)
             {
                 Log("install failed (" + e.Message + "); putting the previous files and settings back");
-                UndoSettings(newConfig.Where(kv => !configChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value),
-                             newRegistry.Where(kv => !registryChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value));
+                Dictionary<string, Dictionary<string, object>> added = new Dictionary<string, Dictionary<string, object>>();
+                foreach (ConfigFile cf in ConfigFiles)
+                {
+                    Dictionary<string, object> before = configChanges[cf.StateKey];
+                    added[cf.StateKey] = newConfig[cf.StateKey].Where(kv => !before.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+                }
+                UndoSettings(added, newRegistry.Where(kv => !registryChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value));
                 RestoreFiles(backups, false);
             }
             if (ok)
             {
-                state["ConfigChanges"] = newConfig;
+                foreach (ConfigFile cf in ConfigFiles) state[cf.StateKey] = newConfig[cf.StateKey];
                 state["RegistryChanges"] = newRegistry;
                 state["Id"] = Json.Str(mod, "Id");
                 state["Name"] = Json.Str(mod, "Name");
@@ -190,7 +201,9 @@ namespace Redbox.ModInstaller
             bool engineWasRunning;
             StopEverything(out stopped, out engineWasRunning);
             bool ok = RestoreFiles(backups, true);
-            ok &= UndoSettings(Json.Obj(state, "ConfigChanges"), Json.Obj(state, "RegistryChanges"));
+            Dictionary<string, Dictionary<string, object>> recorded = new Dictionary<string, Dictionary<string, object>>();
+            foreach (ConfigFile cf in ConfigFiles) recorded[cf.StateKey] = Json.Obj(state, cf.StateKey);
+            ok &= UndoSettings(recorded, Json.Obj(state, "RegistryChanges"));
             StartEverything(stopped, engineWasRunning);
             if (!ok) { Log("some files could not be restored; run uninstall again"); return 1; }
             LogFile.Dispose(); LogFile = null;
@@ -384,59 +397,38 @@ namespace Redbox.ModInstaller
             if (exported == 0) Log("WARNING: could not export HKLM\\SOFTWARE\\Redbox from either registry view: " + lastErr);
         }
 
-        // ---- settings: system.config and the engine's machine settings (registry) ----
+        // ---- settings: the engine's config files and its machine settings (registry) ----
         //
         // mod.json may carry
         //   "SystemConfig":    { "<CategoryName>": { "<SettingName>": "<value>", ... } }   -> Kiosk Engine\data\system.config
+        //   "MarketingConfig": { "<CategoryName>": { "<SettingName>": "<value>", ... } }   -> Kiosk Engine\data\marketing.config
         //   "MachineSettings": { "<path>": { "<key>": "<value>", ... } }                   -> HKLM\SOFTWARE\Redbox\REDS\Kiosk Engine\<path>
         // Each setting is applied the first time a package brings it, and its old value is kept in state.json, so a
         // later update leaves alone anything the operator changed since, and uninstall puts the old values back.
 
+        // A config file in Kiosk Engine\data that a package can set values in: the mod.json key, the file, and the
+        // state.json key its old values are recorded under ("ConfigChanges" for system.config, as 1.0.0 wrote it).
+        sealed class ConfigFile
+        {
+            public readonly string ModKey, FileName, StateKey;
+            public ConfigFile(string modKey, string fileName, string stateKey) { ModKey = modKey; FileName = fileName; StateKey = stateKey; }
+            public string FullPath { get { return Path.Combine(Reds, "Kiosk Engine\\data\\" + FileName); } }
+        }
+
+        static readonly ConfigFile[] ConfigFiles =
+        {
+            new ConfigFile("SystemConfig", "system.config", "ConfigChanges"),
+            new ConfigFile("MarketingConfig", "marketing.config", "MarketingConfigChanges"),
+        };
+
         // The engine is 32-bit and so is this tool, so this lands in the same registry view (WOW6432Node) it reads.
         const string MachineSettingsRoot = "SOFTWARE\\Redbox\\REDS\\Kiosk Engine";
 
-        static string SystemConfigPath { get { return Path.Combine(Reds, "Kiosk Engine\\data\\system.config"); } }
-
-        // Applies what the package sets and is not recorded yet, adding the old values to the two maps.
-        static void ApplySettings(Dictionary<string, object> mod, Dictionary<string, object> configChanges, Dictionary<string, object> registryChanges)
+        // Applies what the package sets and is not recorded yet, adding the old values to the maps
+        // (configChanges: one map per config file, keyed by its StateKey).
+        static void ApplySettings(Dictionary<string, object> mod, Dictionary<string, Dictionary<string, object>> configChanges, Dictionary<string, object> registryChanges)
         {
-            Dictionary<string, object> sys = Json.Obj(mod, "SystemConfig");
-            if (sys != null && sys.Count > 0)
-            {
-                string path = SystemConfigPath;
-                if (!File.Exists(path)) throw new Exception("no system.config at " + path);
-                string orig = Path.Combine(Path.Combine(StateDir, "backup"), "system.config.before-mod");
-                if (!File.Exists(orig)) { Directory.CreateDirectory(Path.GetDirectoryName(orig)); File.Copy(path, orig); }
-                Dictionary<string, object> doc = ReadConfig(path);
-                List<object> data = Json.List(doc, "ConfigurationData");
-                if (data == null) throw new Exception("system.config has no ConfigurationData");
-                bool changed = false;
-                foreach (KeyValuePair<string, object> cat in sys)
-                {
-                    Dictionary<string, object> settings = cat.Value as Dictionary<string, object>;
-                    if (settings == null) continue;
-                    foreach (KeyValuePair<string, object> s in settings)
-                    {
-                        if (configChanges.ContainsKey(s.Key)) continue;
-                        string value = SettingText(s.Value);
-                        List<Dictionary<string, object>> entries = data.OfType<Dictionary<string, object>>().Where(e => Json.Str(e, "SettingName") == s.Key).ToList();
-                        if (entries.Count > 0)
-                        {
-                            configChanges[s.Key] = entries.Select(e => (object)Json.Str(e, "Value")).ToList();
-                            foreach (Dictionary<string, object> e in entries) e["Value"] = value;
-                            Log("system.config: " + s.Key + " = " + value);
-                        }
-                        else
-                        {
-                            data.Add(NewConfigEntry(data, cat.Key, s.Key, value));
-                            configChanges[s.Key] = null;
-                            Log("system.config: added " + s.Key + " = " + value);
-                        }
-                        changed = true;
-                    }
-                }
-                if (changed) WriteConfig(path, doc);
-            }
+            foreach (ConfigFile cf in ConfigFiles) ApplyConfigFile(cf, Json.Obj(mod, cf.ModKey), configChanges[cf.StateKey]);
 
             Dictionary<string, object> machine = Json.Obj(mod, "MachineSettings");
             if (machine != null)
@@ -461,6 +453,46 @@ namespace Redbox.ModInstaller
             }
         }
 
+        // Sets one config file's values. Every entry with the setting's name is set (a file can hold one per kiosk
+        // type or date range); a setting the file doesn't have is added for all kiosks.
+        static void ApplyConfigFile(ConfigFile cf, Dictionary<string, object> categories, Dictionary<string, object> changes)
+        {
+            if (categories == null || categories.Count == 0) return;
+            string path = cf.FullPath;
+            if (!File.Exists(path)) throw new Exception("no " + cf.FileName + " at " + path);
+            string orig = Path.Combine(Path.Combine(StateDir, "backup"), cf.FileName + ".before-mod");
+            if (!File.Exists(orig)) { Directory.CreateDirectory(Path.GetDirectoryName(orig)); File.Copy(path, orig); }
+            Dictionary<string, object> doc = ReadConfig(path);
+            List<object> data = Json.List(doc, "ConfigurationData");
+            if (data == null) throw new Exception(cf.FileName + " has no ConfigurationData");
+            bool changed = false;
+            foreach (KeyValuePair<string, object> cat in categories)
+            {
+                Dictionary<string, object> settings = cat.Value as Dictionary<string, object>;
+                if (settings == null) continue;
+                foreach (KeyValuePair<string, object> s in settings)
+                {
+                    if (changes.ContainsKey(s.Key)) continue;
+                    string value = SettingText(s.Value);
+                    List<Dictionary<string, object>> entries = data.OfType<Dictionary<string, object>>().Where(e => Json.Str(e, "SettingName") == s.Key).ToList();
+                    if (entries.Count > 0)
+                    {
+                        changes[s.Key] = entries.Select(e => (object)Json.Str(e, "Value")).ToList();
+                        foreach (Dictionary<string, object> e in entries) e["Value"] = value;
+                        Log(cf.FileName + ": " + s.Key + " = " + value + (entries.Count > 1 ? " (" + entries.Count + " entries)" : ""));
+                    }
+                    else
+                    {
+                        data.Add(NewConfigEntry(cf.FileName, data, cat.Key, s.Key, value));
+                        changes[s.Key] = null;
+                        Log(cf.FileName + ": added " + s.Key + " = " + value);
+                    }
+                    changed = true;
+                }
+            }
+            if (changed) WriteConfig(path, doc);
+        }
+
         // true/false in the lower case Redbox writes; anything else as given
         static string SettingText(object v)
         {
@@ -469,30 +501,33 @@ namespace Redbox.ModInstaller
         }
 
         // Puts back the old values recorded by ApplySettings (a setting the mod added is taken out again).
-        static bool UndoSettings(Dictionary<string, object> configChanges, Dictionary<string, object> registryChanges)
+        // configChanges: one map per config file, keyed by its StateKey (a missing or null map: nothing to undo there).
+        static bool UndoSettings(Dictionary<string, Dictionary<string, object>> configChanges, Dictionary<string, object> registryChanges)
         {
             bool ok = true;
-            if (configChanges != null && configChanges.Count > 0)
+            foreach (ConfigFile cf in ConfigFiles)
             {
+                Dictionary<string, object> changes;
+                if (configChanges == null || !configChanges.TryGetValue(cf.StateKey, out changes) || changes == null || changes.Count == 0) continue;
                 try
                 {
-                    string path = SystemConfigPath;
+                    string path = cf.FullPath;
                     Dictionary<string, object> doc = ReadConfig(path);
                     List<object> data = Json.List(doc, "ConfigurationData");
-                    foreach (KeyValuePair<string, object> c in configChanges)
+                    foreach (KeyValuePair<string, object> c in changes)
                     {
                         List<Dictionary<string, object>> entries = data.OfType<Dictionary<string, object>>().Where(e => Json.Str(e, "SettingName") == c.Key).ToList();
                         List<object> old = c.Value as List<object>;
-                        if (old == null) { foreach (Dictionary<string, object> e in entries) data.Remove(e); Log("system.config: removed " + c.Key); }
+                        if (old == null) { foreach (Dictionary<string, object> e in entries) data.Remove(e); Log(cf.FileName + ": removed " + c.Key); }
                         else
                         {
                             for (int i = 0; i < entries.Count && i < old.Count; i++) entries[i]["Value"] = old[i];
-                            Log("system.config: " + c.Key + " back to " + string.Join("/", old.Select(o => Convert.ToString(o)).ToArray()));
+                            Log(cf.FileName + ": " + c.Key + " back to " + string.Join("/", old.Select(o => Convert.ToString(o)).ToArray()));
                         }
                     }
                     WriteConfig(path, doc);
                 }
-                catch (Exception e) { ok = false; Log("could not restore system.config: " + e.Message); }
+                catch (Exception e) { ok = false; Log("could not restore " + cf.FileName + ": " + e.Message); }
             }
             if (registryChanges != null)
             {
@@ -517,10 +552,10 @@ namespace Redbox.ModInstaller
         }
 
         // A new setting entry shaped like the file's own ("all" kiosks, effective from now on).
-        static Dictionary<string, object> NewConfigEntry(List<object> data, string category, string name, string value)
+        static Dictionary<string, object> NewConfigEntry(string fileName, List<object> data, string category, string name, string value)
         {
             Dictionary<string, object> like = data.OfType<Dictionary<string, object>>().FirstOrDefault(e => Json.Str(e, "CategoryName") == category);
-            if (like == null) throw new Exception("system.config has no " + category + " category to add " + name + " to");
+            if (like == null) throw new Exception(fileName + " has no " + category + " category to add " + name + " to");
             DateTime day = DateTime.Today;
             Dictionary<string, object> e2 = new Dictionary<string, object>();
             e2["CategoryID"] = like["CategoryID"];
