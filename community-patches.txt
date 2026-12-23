@@ -1,0 +1,8 @@
+Community patches
+-----------------
+Changes that make a kiosk usable without Redbox's backend. They live on the community/patches branch only; the
+package script merges them into whatever branch it builds, so feature branches stay free of them.
+
+- Logins: field maintenance and the control panel accept any user name and password, since there is no Redbox
+  backend to check them against (Redbox.Rental.Services.dll, AuthenticationServices). This replaces any older
+  login patch.
