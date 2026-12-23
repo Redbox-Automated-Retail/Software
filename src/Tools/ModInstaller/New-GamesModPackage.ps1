@@ -1,20 +1,55 @@
 <#
 .SYNOPSIS
   Build the games mod package: rb-games-mod-<version>.zip with the installer, its launchers and the three engine files.
+.DESCRIPTION
+  The package is built from committed code only: a throwaway checkout of -Branch with -Patches (the community
+  patches, which feature branches never contain) merged in without a commit. Uncommitted changes are not included.
+  If the patches conflict with the branch, nothing is built.
 .EXAMPLE
-  .\New-GamesModPackage.ps1 -Version 1.0.0            # -> out\rb-games-mod-1.0.0.zip
+  .\New-GamesModPackage.ps1 -Version 1.0.0            # -> out\rb-games-mod-1.0.0.zip (current branch + community/patches)
+.EXAMPLE
+  .\New-GamesModPackage.ps1 -Version 1.0.0-test -Branch feat/games -Patches ""   # without the patches
 #>
 param(
     [Parameter(Mandatory)] [string] $Version,
     [string] $Out = (Join-Path $PSScriptRoot "out"),
+    # the branch (or any commit) to build; default: the branch checked out here
+    [string] $Branch,
+    # merged in for the build; "" builds the branch alone
+    [string] $Patches = "community/patches",
+    # where the throwaway checkout goes (it is removed afterwards)
+    [string] $WorkDir = (Join-Path $PSScriptRoot "out\src"),
     # the engine build the Rental assemblies were decompiled from; the installer refuses other versions without --force
     [string[]] $EngineVersions = @("1.88.0.80")
 )
 $ErrorActionPreference = "Stop"
-$repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
-$commit = (git -C $repo rev-parse --short HEAD).Trim()
-$dirty = [bool](git -C $repo status --porcelain -- src/Rental)
-if ($dirty) { Write-Warning "src/Rental has uncommitted changes; the package is built from the working tree" }
+# git writes progress to stderr, which Windows PowerShell turns into errors under "Stop"; run it with stderr kept as text
+function Invoke-Git { $ErrorActionPreference = "Continue"; $o = & git @args 2>&1 | ForEach-Object { "$_" }; $global:LASTEXITCODE = $LASTEXITCODE; $o }
+$here =(Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
+if (-not $Branch) { $Branch = (git -C $here rev-parse --abbrev-ref HEAD).Trim() }
+$commit = (git -C $here rev-parse --short "$Branch^{commit}").Trim()
+if ($LASTEXITCODE -or -not $commit) { throw "no such branch or commit: $Branch" }
+if (git -C $here status --porcelain -- src) { Write-Warning "uncommitted changes under src are not in the package (it is built from $Branch as committed)" }
+
+# the throwaway checkout, with the patches merged in
+if (Test-Path $WorkDir) { Invoke-Git -C $here worktree remove --force $WorkDir | Out-Null; Remove-Item $WorkDir -Recurse -Force -ErrorAction SilentlyContinue }
+Invoke-Git -C $here worktree prune | Out-Null
+Invoke-Git -C $here worktree add --detach -q $WorkDir $commit
+if ($LASTEXITCODE) { throw "could not check out $Branch in $WorkDir" }
+try {
+$repo = $WorkDir
+$patchCommit = $null
+if ($Patches) {
+    $patchCommit = (git -C $here rev-parse --short "$Patches^{commit}").Trim()
+    if ($LASTEXITCODE -or -not $patchCommit) { throw "no such patches branch: $Patches (pass -Patches `"`" to build without)" }
+    Invoke-Git -C $repo merge --no-commit --no-ff -q $patchCommit | Out-Null
+    if ($LASTEXITCODE) {
+        $conflicts = git -C $repo diff --name-only --diff-filter=U
+        Invoke-Git -C $repo merge --abort | Out-Null
+        throw "$Patches does not merge cleanly into $Branch; conflicts in:`n  $($conflicts -join "`n  ")`nfix the patch on $Patches so it applies (merging main into it may be enough) and build again"
+    }
+}
+$source = "$Branch@$commit" + $(if ($patchCommit) { " + $Patches@$patchCommit" } else { "" })
 
 $msbuild = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
 if (-not $msbuild) {
@@ -29,7 +64,7 @@ foreach ($p in "Redbox.Rental.Model", "Redbox.Rental.UI", "Redbox.Rental.Service
     & $msbuild (Join-Path $repo "src\Rental\$p\$p.csproj") -restore -p:Configuration=Release "-p:ArtifactsPath=$artifacts" -m -v:q -nologo
     if ($LASTEXITCODE) { throw "MSBuild failed on $p" }
 }
-& (Join-Path $PSScriptRoot "build.ps1") -Out (Join-Path $Out "tool") | Out-Null
+& (Join-Path $repo "src\Tools\ModInstaller\build.ps1") -Out (Join-Path $Out "tool") | Out-Null
 
 $name = "rb-games-mod-$Version"
 $stage = Join-Path $Out $name
@@ -56,7 +91,7 @@ $mod = [ordered]@{
     Id = "games"
     Name = "Redbox games mod"
     Version = $Version
-    Commit = $commit + $(if ($dirty) { "+dirty" } else { "" })
+    Commit = $source
     Built = (Get-Date).ToString("s")
     EngineVersions = $EngineVersions
     Files = @($entries)
@@ -85,10 +120,17 @@ echo.
 pause
 '@
 foreach ($c in "install", "uninstall", "status") { ($launcher -replace '\{0\}', $c) | Set-Content (Join-Path $stage "$c.cmd") -Encoding ASCII }
-(Get-Content (Join-Path $PSScriptRoot "README-package.txt") -Raw).Replace("{VERSION}", $Version).Replace("{ENGINE}", ($EngineVersions -join " or ")) |
-    Set-Content (Join-Path $stage "README.txt") -Encoding ASCII
+$readme = (Get-Content (Join-Path $repo "src\Tools\ModInstaller\README-package.txt") -Raw).Replace("{VERSION}", $Version).Replace("{ENGINE}", ($EngineVersions -join " or "))
+# the patches branch describes its own patches; they go at the end of the readme
+$patchNotes = Join-Path $repo "community-patches.txt"
+if (Test-Path $patchNotes) { $readme = $readme.TrimEnd() + "`r`n`r`n" + (Get-Content $patchNotes -Raw).Trim() + "`r`n" }
+$readme | Set-Content (Join-Path $stage "README.txt") -Encoding ASCII
 
 $zip = Join-Path $Out "$name.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
-"built $zip ($commit)"
+"built $zip ($source)"
+} finally {
+    Invoke-Git -C $here worktree remove --force $WorkDir | Out-Null
+    Invoke-Git -C $here worktree prune | Out-Null
+}

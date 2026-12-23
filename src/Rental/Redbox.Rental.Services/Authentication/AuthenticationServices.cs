@@ -39,37 +39,6 @@ public class AuthenticationServices : IAuthenticationServices
 
 	public void Authenticate(string storeNumber, string userName, string password, bool useLdapAuthentication, RemoteServiceCallback completeCallback)
 	{
-		// Mod: community kiosks have no Redbox backend to check logins against, so any user name and
-		// password is accepted (field maintenance and the control panel both log in through here).
-		AcceptAnyLogin(userName, completeCallback);
-	}
-
-	private void AcceptAnyLogin(string userName, RemoteServiceCallback completeCallback)
-	{
-		LogHelper.Instance.Log("Authenticate: accepting login for user " + userName + " without checking it (no backend).", LogEntryType.Info);
-		RemoteServiceResult remoteServiceResult = new RemoteServiceResult
-		{
-			Success = true
-		};
-		remoteServiceResult.Properties["response"] = AuthenticationResponse.Valid.ToString();
-		remoteServiceResult.Properties["is_online"] = true;
-		remoteServiceResult.Properties["stand_alone"] = ServiceLocator.Instance.GetService<IStoreServices>()?.IsStandAlone ?? false;
-		ICallbackService callbackService = ServiceLocator.Instance.GetService<ICallbackService>();
-		if (callbackService == null)
-		{
-			completeCallback(remoteServiceResult);
-			return;
-		}
-		callbackService.EnqueueCallback(new RemoteServiceCallbackEntry
-		{
-			Callback = completeCallback,
-			Result = remoteServiceResult,
-			Message = "Invoking completeCallback from AuthenticationServices.AcceptAnyLogin."
-		});
-	}
-
-	private void AuthenticateWithBackend(string storeNumber, string userName, string password, bool useLdapAuthentication, RemoteServiceCallback completeCallback)
-	{
 		if (IsUserAccountLocked(userName))
 		{
 			SendLockoutResponse(userName, completeCallback);

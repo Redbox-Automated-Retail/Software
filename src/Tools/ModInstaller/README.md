@@ -57,15 +57,19 @@ no dependencies; JSON is parsed by `..\Reprovision\Json.cs`).
 
 `.\New-GamesModPackage.ps1 -Version 1.0.0` builds the games mod package, `out\rb-games-mod-1.0.0.zip`:
 
+- checks out the branch (`-Branch`, default the one checked out here) as committed into a throwaway worktree
+  (`-WorkDir`, default `out\src`, removed afterwards); uncommitted changes are not included;
+- merges the community patches (`-Patches`, default `community/patches`; `-Patches ""` for none) into it without
+  committing, and stops if they conflict. That branch holds the changes community kiosks need (field maintenance
+  login, ...) and is never merged into feature branches, so they stay free of them;
 - builds `Redbox.Rental.Model`, `Redbox.Rental.UI` and `Redbox.Rental.Services` (Release, with MSBuild found by
-  `vswhere`);
+  `vswhere`, or in the Visual Studio folders when `vswhere` doesn't list it);
 - builds the tool;
-- writes `mod.json` with the hashes, the current commit (`+dirty` when `src/Rental` has uncommitted changes),
+- writes `mod.json` with the hashes, the source (`<branch>@<commit> + <patches>@<commit>`),
   `GameEnable<name>` / `GameHasContent<name>` = `true` for all 21 consoles, and `MarketingGeneral` `EndGameRentals` /
-  
-
+  `EndGames` = `false`. Kiosks from after Redbox stopped renting games have both set to `true` (Redbox's switch for the
   end of games), and the Rental UI hides the RENT GAMES button and all games while either is on;
-- adds the launchers and `README.txt` (from `README-package.txt`).
+- adds the launchers and `README.txt` (from `README-package.txt`, plus the patches' `community-patches.txt`).
 
 `-EngineVersions` sets the engine builds it accepts (default `1.88.0.80`, the build the Rental assemblies were
 decompiled from).
