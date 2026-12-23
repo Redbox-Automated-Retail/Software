@@ -298,15 +298,8 @@ public class CheckoutFunctions
 
 	public static void SwipeViewContinue()
 	{
-		IAfterSwipeOfferService service = ServiceLocator.Instance.GetService<IAfterSwipeOfferService>();
-		if (service != null)
-		{
-			service.StartOfferFlow(ContinueAfterOfferFlow);
-		}
-		else
-		{
-			ContinueAfterOfferFlow(continueCheckout: true);
-		}
+		// Community patch: the after-swipe offers come from Redbox's backend; skip them.
+		ContinueAfterOfferFlow(continueCheckout: true);
 	}
 
 	public static void ContinueAfterOfferFlow(bool continueCheckout)
@@ -349,7 +342,8 @@ public class CheckoutFunctions
 				else
 				{
 					SetPreauthorizeValues(rentalShoppingCart.ShoppingSessionId, authAcceptFlag: false, 0, 0m, skipAuthRule: true);
-					GetZipCodeIfRequired();
+					// Community patch: no card, so no ZIP code check; straight to the (local) authorize.
+					Authorize(AuthorizeType.Authorize);
 				}
 			}
 			else
@@ -1023,6 +1017,12 @@ public class CheckoutFunctions
 		{
 			authorizeResult.HasProfile = true;
 		}
+		// Community patch: receipts, sweepstakes and sign-up offers all need Redbox's backend (an email address entered
+		// with none loops on the error), so checkout goes straight to the vend.
+		LogHelper.Instance.Log("Skipping the email receipt, sweepstakes and sign-up screens (community patch).");
+		ContinueCheckoutFlow();
+		return;
+#pragma warning disable CS0162 // Redbox's flow, kept for reference
 		IRentalShoppingCart rentalShoppingCart = ServiceLocator.Instance.GetService<IRentalShoppingCartService>()?.CurrentRentalShoppingCart;
 		bool num = Redbox.Rental.Services.Configuration.Configuration.Instance.KioskSession.Browse.EnableSonySweepstakes && rentalShoppingCart?.TitleItems?.Any((IRentalShoppingCartTitleItem x) => x.TitleProduct.Studio.ToLower() == "sony") == true;
 		bool flag = Redbox.Rental.Services.Configuration.Configuration.Instance.KioskSession.MarketingGeneral.EnableRedboxSweepstakes && (rentalShoppingCart?.TitleItems?.Count).GetValueOrDefault() > 0;
@@ -1038,6 +1038,7 @@ public class CheckoutFunctions
 		{
 			PromptForEmailAddress(authorizeResult, text, null);
 		}
+#pragma warning restore CS0162
 	}
 
 	public static void PromptForEmailAddress(IAuthorizeResult authorizeResult, string defaultEmailAddress, string errorMessage)

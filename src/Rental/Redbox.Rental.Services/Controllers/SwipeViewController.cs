@@ -207,6 +207,18 @@ public class SwipeViewController : BaseViewController
 		}
 		IEnvironmentNotificationService service = ServiceLocator.Instance.GetService<IEnvironmentNotificationService>();
 		OrchestrationService.StopIdleTimer("idle_timer");
+		if (_regularCheckoutTypes.Contains(_swipeViewType))
+		{
+			// Community patch: no payment, so checkout doesn't ask for a card (and doesn't need a card reader); it carries
+			// on as if one had been read. Posted to the UI scheduler so the next views aren't pushed from inside OnEnter.
+			LogHelper.Instance.Log("Checkout: skipping the card read (community patch).");
+			Action continueAction = _continueAction;
+			Task.Factory.StartNew(delegate
+			{
+				continueAction?.Invoke();
+			}, CancellationToken.None, TaskCreationOptions.None, ServiceLocator.Instance.GetService<IViewService>()?.UITaskScheduler ?? TaskScheduler.Current);
+			return;
+		}
 		ITrackDataService service2 = ServiceLocator.Instance.GetService<ITrackDataService>();
 		if (service2 == null)
 		{

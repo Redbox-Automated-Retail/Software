@@ -1,0 +1,11 @@
+{
+  "_comment": "Extra files the community patches add to a mod package (paths in Path are as in mod.json: relative to REDS, or halservice\\... for the HAL install). The package script builds each Project and ships its Output.",
+  "Files": [
+    {
+      "Project": "src\\HAL\\Redbox.HAL.Controller.Framework\\Redbox.HAL.Controller.Framework.csproj",
+      "Output": "Redbox.HAL.Controller.Framework.dll",
+      "Path": "halservice\\bin\\Redbox.HAL.Controller.Framework.dll"
+    }
+  ],
+  "HalVersions": [ "1.13.0.27" ]
+}

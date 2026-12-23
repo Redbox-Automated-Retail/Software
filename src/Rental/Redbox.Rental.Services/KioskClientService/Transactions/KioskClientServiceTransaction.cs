@@ -85,7 +85,17 @@ public class KioskClientServiceTransaction : BaseKioskClientService, IKioskClien
 		try
 		{
 			Interlocked.Increment(ref m_working);
-			if (!ServiceLocator.Instance.GetService<IStoreServices>().IsStandAlone)
+			if (authorizeType == AuthorizeType.Authorize)
+			{
+				// Community patch: no payment processor, so every checkout is approved here without a card. It counts as
+				// online, so the offline item limits (CheckOfflineValidations) don't decline it.
+				LogHelper.Instance.Log("Authorize: approving without payment (community patch).", LogEntryType.Info);
+				authorizeResult.Success = true;
+				authorizeResult.Response = approvedString;
+				authorizeResult.IsOnline = true;
+				authorizeResult.ConfirmationStatus = ConfirmationStatus.DontShow.ToString();
+			}
+			else if (!ServiceLocator.Instance.GetService<IStoreServices>().IsStandAlone)
 			{
 				string text = (IsAuthorizeLiveCall ? "Live TransactionService" : "Test data");
 				LogHelper.Instance.Log(text + " Authorize call via KCS");

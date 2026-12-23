@@ -41,7 +41,9 @@ internal sealed class FmeControlSystem : AbstractRedboxControlSystem, ICoreComma
 	{
 		CoreResponse result = ExecuteControllerCommand(CommandType.Reset);
 		RuntimeService.Wait(2000);
-		SetAudio(AudioChannelState.Off);
+		// Community patch: Redbox switched the speakers off at every start and reset (audio pass-through on the serial
+		// board); they stay on instead.
+		SetAudio(AudioChannelState.On);
 		return result;
 	}
 
@@ -52,7 +54,12 @@ internal sealed class FmeControlSystem : AbstractRedboxControlSystem, ICoreComma
 
 	internal override CoreResponse SetAudio(AudioChannelState newState)
 	{
-		return ExecuteControllerCommand((AudioChannelState.On == newState) ? CommandType.AudioOn : CommandType.AudioOff);
+		// Community patch: audio is never switched off (an AUDIO OFF script or job turns it on too).
+		if (newState == AudioChannelState.Off)
+		{
+			LogHelper.Instance.Log("SetAudio: ignoring a request to switch audio off (community patch); switching it on.");
+		}
+		return ExecuteControllerCommand(CommandType.AudioOn);
 	}
 
 	internal override CoreResponse SetRinglight(bool on)

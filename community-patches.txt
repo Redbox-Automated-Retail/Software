@@ -6,3 +6,10 @@ package script merges them into whatever branch it builds, so feature branches s
 - Logins: field maintenance and the control panel accept any user name and password, since there is no Redbox
   backend to check them against (Redbox.Rental.Services.dll, AuthenticationServices). This replaces any older
   login patch.
+- Payment: checkout doesn't ask for a card (no card reader needed) and is approved on the kiosk; the ZIP code, after-
+  swipe offer, email receipt, sweepstakes and sign-up screens are skipped, and the disc vends. Offline rental limits
+  don't apply. Reservation pickup still asks for a card (Redbox.Rental.Services.dll: SwipeViewController,
+  CheckoutFunctions, KioskClientServiceTransaction).
+- Audio: the HAL service no longer switches the speakers off. Redbox's HAL turned off the serial board's audio
+  pass-through at every start and reset; it now turns it on, and ignores any request to switch it off
+  (halservice\bin\Redbox.HAL.Controller.Framework.dll, HAL 1.13.0.27). The HAL service is restarted by the installer.
