@@ -11,6 +11,9 @@
 - `MachineSettings` (optional): `{ "<path>": { "<key>": "<value>" } }` for the engine's registry settings under
   `HKLM\SOFTWARE\Redbox\REDS\Kiosk Engine` (`WOW6432Node`: the engine and the tool are 32-bit);
 - `payload\`: the files, laid out like `REDS` (for example `payload\Kiosk Engine\bin\Redbox.Rental.UI.exe`);
+  paths starting `halservice\` go into the HAL service's install instead (the folder above the `bin` folder of
+  the `HalSvc$Default` service's exe, else `Redbox\halservice`), for example
+  `payload\halservice\bin\Redbox.HAL.Controller.Framework.dll`;
 - `rb-modinstall.exe` and the launchers `install.cmd`, `uninstall.cmd` and `status.cmd`, which ask for
   administrator rights and keep the window open;
 - `README.txt` for the people installing it.
@@ -24,7 +27,8 @@ rb-modinstall status
 `install`, in order:
 
 1. checks every payload file against `mod.json`, and `kioskengine.exe`'s file version against `EngineVersions`
-   (`--force` installs anyway);
+   (`--force` installs anyway), and, when the package has `halservice\` files, `halsvc-win32.exe`'s against
+   `HalVersions`;
 2. exports `HKLM\SOFTWARE\Redbox` (32- and 64-bit views) to `.reg` files, a safety net for putting a kiosk
    back by hand;
 3. backs up every file it will replace. Only the first install backs a file up, so after updates `uninstall`

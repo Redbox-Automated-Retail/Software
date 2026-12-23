@@ -107,6 +107,20 @@ namespace Redbox.ModInstaller
                 Log("WARNING: " + msg + "; installing anyway (--force)");
             }
             else Log("engine " + have + ": ok");
+            if (files.Any(f => IsHalPath(Json.Str(f, "Path"))))
+            {
+                string halExe = Path.Combine(HalDir, "bin\\halsvc-win32.exe");
+                if (!File.Exists(halExe)) throw new Exception("no HAL service at " + halExe);
+                string halHave = FileVersionInfo.GetVersionInfo(halExe).FileVersion;
+                List<object> halWanted = Json.List(mod, "HalVersions");
+                if (halWanted != null && halWanted.Count > 0 && !halWanted.Contains(halHave))
+                {
+                    string msg = "this mod is built for HAL " + string.Join(" or ", halWanted.Select(w => (string)w).ToArray()) + "; this kiosk has " + halHave;
+                    if (!Force) throw new Exception(msg + ". Use --force to install anyway (the HAL service may not start).");
+                    Log("WARNING: " + msg + "; installing anyway (--force)");
+                }
+                else Log("HAL " + halHave + " at " + HalDir + ": ok");
+            }
 
             Dictionary<string, object> state = ReadState() ?? new Dictionary<string, object>();
             Dictionary<string, object> backups = Json.Obj(state, "Backups") ?? new Dictionary<string, object>();
@@ -117,7 +131,7 @@ namespace Redbox.ModInstaller
             {
                 string rel = Json.Str(f, "Path");
                 if (backups.ContainsKey(rel)) continue;
-                string target = Path.Combine(Reds, rel);
+                string target = Target(rel);
                 if (File.Exists(target))
                 {
                     string b = Path.Combine(backupDir, rel);
@@ -150,8 +164,8 @@ namespace Redbox.ModInstaller
                 foreach (object f in files)
                 {
                     string rel = Json.Str(f, "Path");
-                    CopyWithRetry(Path.Combine(Path.Combine(PackageDir, "payload"), rel), Path.Combine(Reds, rel));
-                    if (!string.Equals(Sha256(Path.Combine(Reds, rel)), Json.Str(f, "Sha256"), StringComparison.OrdinalIgnoreCase)) throw new Exception(rel + " did not copy correctly");
+                    CopyWithRetry(Path.Combine(Path.Combine(PackageDir, "payload"), rel), Target(rel));
+                    if (!string.Equals(Sha256(Target(rel)), Json.Str(f, "Sha256"), StringComparison.OrdinalIgnoreCase)) throw new Exception(rel + " did not copy correctly");
                     Log("installed " + rel);
                 }
                 // settings recorded by an earlier install are skipped (see ApplySettings); this run's go in newConfig/newRegistry
@@ -218,7 +232,7 @@ namespace Redbox.ModInstaller
             bool ok = true;
             foreach (KeyValuePair<string, object> b in backups)
             {
-                string target = Path.Combine(Reds, b.Key);
+                string target = Target(b.Key);
                 try
                 {
                     if (b.Value == null) { if (File.Exists(target)) File.Delete(target); }
@@ -241,10 +255,10 @@ namespace Redbox.ModInstaller
             Console.WriteLine("state:     " + StateDir);
             try
             {
-                string reds = FindReds(null);
+                if (Reds == null) Reds = FindReds(null);
                 foreach (object p in Json.List(state, "Files") ?? new List<object>())
                 {
-                    string path = Path.Combine(reds, (string)p);
+                    string path = Target((string)p);
                     Console.WriteLine("  " + (File.Exists(path) ? FileVersionInfo.GetVersionInfo(path).FileVersion + "  " : "MISSING  ") + p);
                 }
             }
@@ -630,6 +644,46 @@ namespace Redbox.ModInstaller
             foreach (string c in candidates)
                 if (Directory.Exists(Path.Combine(c, "Kiosk Engine\\bin"))) return c;
             throw new Exception("could not find the REDS folder (tried " + string.Join(", ", candidates.Distinct().ToArray()) + "); pass --reds DIR");
+        }
+
+        // Payload paths are relative to REDS ("Kiosk Engine\bin\..."), except "halservice\..." for the HAL service's
+        // install: the folder above the bin folder of the HalSvc$Default service's exe, else Redbox\halservice.
+        const string HalPrefix = "halservice\\";
+        static string halDir;
+
+        static string HalDir
+        {
+            get
+            {
+                if (halDir != null) return halDir;
+                try
+                {
+                    using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey("SYSTEM\\CurrentControlSet\\Services\\HalSvc$Default"))
+                    {
+                        string image = k == null ? null : k.GetValue("ImagePath") as string;
+                        if (!string.IsNullOrEmpty(image))
+                        {
+                            image = image.Trim();
+                            if (image.StartsWith("\"")) image = image.Substring(1, image.IndexOf('"', 1) - 1);
+                            else if (image.IndexOf(".exe", StringComparison.OrdinalIgnoreCase) > 0) image = image.Substring(0, image.IndexOf(".exe", StringComparison.OrdinalIgnoreCase) + 4);
+                            string bin = Path.GetDirectoryName(Environment.ExpandEnvironmentVariables(image));
+                            if (Directory.Exists(bin)) return halDir = Path.GetDirectoryName(bin);
+                        }
+                    }
+                }
+                catch (Exception e) { Log("could not read the HAL service's path (" + e.Message + ")"); }
+                string fallback = Path.Combine(Path.GetDirectoryName(Reds.TrimEnd('\\')), "halservice");
+                if (!Directory.Exists(Path.Combine(fallback, "bin"))) throw new Exception("could not find the HAL service's folder (no HalSvc$Default service, no " + fallback + ")");
+                return halDir = fallback;
+            }
+        }
+
+        static bool IsHalPath(string rel) { return rel.StartsWith(HalPrefix, StringComparison.OrdinalIgnoreCase); }
+
+        // where a payload path goes on this kiosk
+        static string Target(string rel)
+        {
+            return IsHalPath(rel) ? Path.Combine(HalDir, rel.Substring(HalPrefix.Length)) : Path.Combine(Reds, rel);
         }
 
         static bool IsAdmin()

@@ -76,6 +76,20 @@ $files = @(
     @{ Src = "redbox.rental.services\release\Redbox.Rental.Services.dll"; Path = "Kiosk Engine\bin\Redbox.Rental.Services.dll" },
     @{ Src = "redbox.rental.ui\release\Redbox.Rental.UI.exe"; Path = "Kiosk Engine\bin\Redbox.Rental.UI.exe" }
 )
+# files the community patches add (their community-patches.json): each Project is built and its Output shipped at Path
+$halVersions = @()
+$patchManifest = Join-Path $repo "community-patches.json"
+if (Test-Path $patchManifest) {
+    $pm = Get-Content -Raw $patchManifest | ConvertFrom-Json
+    foreach ($x in @($pm.Files)) {
+        $proj = Join-Path $repo $x.Project
+        & $msbuild $proj -restore -p:Configuration=Release "-p:ArtifactsPath=$artifacts" -m -v:q -nologo
+        if ($LASTEXITCODE) { throw "MSBuild failed on $($x.Project)" }
+        $files += @{ Src = "$([IO.Path]::GetFileNameWithoutExtension($proj))\release\$($x.Output)"; Path = $x.Path }
+        New-Item -ItemType Directory -Force (Split-Path (Join-Path $stage "payload\$($x.Path)")) | Out-Null
+    }
+    if ($pm.HalVersions) { $halVersions = @($pm.HalVersions) }
+}
 $entries = foreach ($f in $files) {
     $dst = Join-Path $stage "payload\$($f.Path)"
     Copy-Item (Join-Path $artifacts "bin\$($f.Src)") $dst
@@ -94,6 +108,8 @@ $mod = [ordered]@{
     Commit = $source
     Built = (Get-Date).ToString("s")
     EngineVersions = $EngineVersions
+    # the HAL builds the patched HAL files are for (only checked when the package has halservice\ files)
+    HalVersions = @($halVersions)
     Files = @($entries)
     # every console switched on (system.config) and marked as stocked (the engine's registry machine settings);
     # the installer sets each one once and uninstall puts the old values back
